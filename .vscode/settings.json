@@ -1,7 +1,6 @@
 {
   "js/ts.format.placeOpenBraceOnNewLineForFunctions": true,
   "js/ts.format.placeOpenBraceOnNewLineForControlBlocks": true,
-  // VS Code's HTML formatter reads these settings for the script inside pit-display.html.
   "javascript.format.placeOpenBraceOnNewLineForFunctions": true,
   "javascript.format.placeOpenBraceOnNewLineForControlBlocks": true
 }
