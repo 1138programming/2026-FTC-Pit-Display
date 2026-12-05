@@ -1,0 +1,17 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Open pit display in Edge",
+      "type": "msedge",
+      "request": "launch",
+      "file": "${workspaceFolder}/pit-display.html"
+    },
+    {
+      "name": "Open pit display in Chrome",
+      "type": "chrome",
+      "request": "launch",
+      "file": "${workspaceFolder}/pit-display.html"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+output/
+debug.log
+npm-debug.log*
+node_modules/
+__pycache__/
+*.py[co]

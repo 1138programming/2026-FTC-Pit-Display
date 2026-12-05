@@ -1,0 +1,4452 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!--
+MIT License
+
+Copyright (c) 2026 Chaminade College Preparatory
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+  -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>FTC Live · Pit Display</title>
+  <style>
+    /* Team theme. Edit these values in a copy of this file, then reload it. */
+    :root {
+      /* Team identity and type */
+      --team-accent: #bc2333;
+      --display-font: "Bahnschrift", "Segoe UI", system-ui, sans-serif;
+      --number-font: "Cascadia Mono", Consolas, "Liberation Mono", ui-monospace, monospace;
+      --text-size: clamp(.95rem, .62rem + .6vw, 1.8rem);
+      --secondary-line-size: .64em;
+
+      /* Screen, cards and tables */
+      --display-background: #101820;
+      --panel-background: #fff;
+      --panel-heading: #f4f6f8;
+      --table-heading: #243542;
+      --on-dark: #fff;
+      --text-color: #182230;
+      --muted: #5e6e7d;
+      --line: #d8dfe5;
+      --row-stripe: #f0f3f6;
+
+      /* Keep the alliance colors distinct from team branding. */
+      --red: #bc2333;
+      --blue: #1956a6;
+      --active-match-background: #e5f4ec;
+      --active-match-text: #236541;
+      --focus-color: #f7bd39;
+
+      /* Layout and density */
+      --panel-gap: 12px;
+      --row-padding: clamp(14px, 1.2vw, 30px);
+      --panel-radius: 5px;
+
+      font-family: var(--display-font);
+      color: var(--text-color);
+      background: var(--display-background);
+      font-synthesis: none;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: .55;
+      cursor: wait;
+    }
+
+    button,
+    a,
+    input,
+    select,
+    [tabindex] {
+      outline-offset: 4px;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus-color);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .masthead {
+      flex: none;
+      color: var(--on-dark);
+      padding: clamp(14px, 1.35vw, 32px) clamp(18px, 1.8vw, 44px);
+      background: var(--display-background);
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      border-bottom: 4px solid var(--team-accent);
+    }
+
+    .event-heading {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .eyebrow {
+      color: #9eafbd;
+      text-transform: uppercase;
+      letter-spacing: .15em;
+      font-size: clamp(.66rem, .56rem + .25vw, 1rem);
+      font-weight: 700;
+    }
+
+    h1 {
+      font-size: clamp(1.15rem, .65rem + 1.05vw, 2.75rem);
+      line-height: 1.2;
+      margin: 5px 0 0;
+      overflow-wrap: anywhere;
+    }
+
+    .clock {
+      color: #dbe3eb;
+      font-size: clamp(1.1rem, .7rem + .7vw, 2.2rem);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: none;
+    }
+
+    .control {
+      border: 1px solid #46535f;
+      background: #202d38;
+      color: var(--on-dark);
+      border-radius: 5px;
+      padding: 10px 13px;
+      font-size: .88rem;
+      font-weight: 650;
+      min-height: 42px;
+    }
+
+    .control:hover {
+      background: #344552;
+    }
+
+    .control-primary {
+      background: var(--panel-background);
+      border-color: var(--panel-background);
+      color: var(--text-color);
+    }
+
+    .control-primary:hover {
+      background: #e6edf3;
+    }
+
+    .icon-control {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      padding: 9px;
+    }
+
+    .toolbar .control.icon-control {
+      padding: 9px;
+      flex: none;
+    }
+
+    .icon-control svg {
+      width: 22px;
+      height: 22px;
+      flex: none;
+    }
+
+    .status-bar {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      background: #1b2833;
+      color: #c0cdd8;
+      padding: 10px clamp(18px, 1.8vw, 44px);
+      font-size: clamp(.76rem, .65rem + .2vw, 1.1rem);
+    }
+
+    .connection {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background: #91a1ad;
+      border-radius: 50%;
+      flex: none;
+    }
+
+    .connection[data-state="connected"] {
+      color: #a5e0be;
+    }
+
+    .connection[data-state="connected"] .status-dot {
+      background: #66d69b;
+    }
+
+    .connection[data-state="error"],
+    .connection[data-state="partial"] {
+      color: #ffce91;
+    }
+
+    .connection[data-state="error"] .status-dot,
+    .connection[data-state="partial"] .status-dot {
+      background: #ffb85e;
+    }
+
+    .display-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: var(--panel-gap);
+      padding: var(--panel-gap);
+    }
+
+    .panel {
+      min-height: 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel-background);
+      border-radius: var(--panel-radius);
+      overflow: hidden;
+    }
+
+    .panel-title {
+      flex: none;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 12px;
+      padding: clamp(14px, 1.1vw, 26px) clamp(16px, 1.3vw, 32px);
+      background: var(--panel-heading);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-heading {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 12px;
+    }
+
+    .panel-context {
+      color: var(--muted);
+      font-size: clamp(.7rem, .6rem + .2vw, 1rem);
+      white-space: nowrap;
+    }
+
+    h2 {
+      margin: 0;
+      text-transform: uppercase;
+      font-size: clamp(1rem, .7rem + .65vw, 2rem);
+      letter-spacing: .07em;
+    }
+
+    .panel-meta {
+      white-space: nowrap;
+    }
+
+    .panel-updated {
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      font-size: .94em;
+    }
+
+    .data-area {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /*Keep query containment on table regions; containment on a card disables its subgrid.*/
+    .table-heading {
+      flex: none;
+      background: var(--table-heading);
+      color: var(--on-dark);
+      border-bottom: 1px solid #d5dee7;
+      container-type: inline-size;
+    }
+
+    .table-viewport {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #aab7c3 #edf1f5;
+      overscroll-behavior: contain;
+      container-type: inline-size;
+    }
+
+    .table-viewport.is-automatic {
+      overflow: hidden;
+    }
+
+    .table-viewport.is-automatic > div {
+      will-change: transform;
+    }
+
+    table {
+      width: 100%;
+      table-layout: fixed;
+      border-spacing: 0;
+      border-collapse: separate;
+      font-size: var(--text-size);
+      font-variant-numeric: tabular-nums;
+    }
+
+    th {
+      text-align: left;
+    }
+
+    .table-heading th {
+      padding: 12px 10px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      font-size: .65em;
+      font-weight: 750;
+      vertical-align: middle;
+    }
+
+    th.metric-heading {
+      text-align: right;
+    }
+
+    .metric-heading-line {
+      display: block;
+      line-height: 1.3;
+    }
+
+    .metric-heading-line + .metric-heading-line {
+      margin-top: 5px;
+      font-size: var(--secondary-line-size);
+    }
+
+    .table-heading .red-heading {
+      background: var(--red);
+    }
+
+    .table-heading .blue-heading {
+      background: var(--blue);
+    }
+
+    .table-body td,
+    .table-body th {
+      padding: var(--row-padding) 10px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+      overflow-wrap: anywhere;
+    }
+
+    .table-body tr:nth-child(even) {
+      background: var(--row-stripe);
+    }
+
+    .table-body tr.active-match {
+      background: var(--active-match-background);
+    }
+
+    .match-label {
+      font-weight: 800;
+      font-size: 1.07em;
+      line-height: 1.15;
+    }
+
+    .row-note {
+      display: block;
+      color: var(--muted);
+      font-size: .57em;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      margin-top: 6px;
+      font-weight: 700;
+    }
+
+    .note-short {
+      display: none;
+    }
+
+    .active-match .row-note {
+      color: var(--active-match-text);
+    }
+
+    .match-time {
+      white-space: nowrap;
+      font-weight: 600;
+      font-size: .83em;
+    }
+
+    .field-name {
+      color: var(--muted);
+      font-size: .82em;
+    }
+
+    .alliance {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      container-type: inline-size;
+      column-gap: 6px;
+      align-items: center;
+      font-family: var(--number-font);
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+      font-size: 1.12em;
+      line-height: 1.1;
+    }
+
+    .alliance-team {
+      display: block;
+      justify-self: center;
+      inline-size: 5ch;
+      text-align: right;
+      white-space: pre;
+      overflow-wrap: normal;
+      font-size: clamp(.625rem, calc((100cqi - 6px) / 6.25), 1em);
+    }
+
+    .alliance-team[data-surrogate] {
+      position: relative;
+    }
+
+    .alliance-team[data-surrogate]::after {
+      content: '*';
+      position: absolute;
+      font-size: .7em;
+    }
+
+    .red-cell {
+      background: color-mix(in srgb, var(--red) 5.5%, transparent);
+      color: color-mix(in srgb, var(--red) 85%, black);
+      border-left: 1px solid color-mix(in srgb, var(--red) 12%, transparent);
+    }
+
+    .blue-cell {
+      background: color-mix(in srgb, var(--blue) 5.5%, transparent);
+      color: color-mix(in srgb, var(--blue) 90%, black);
+      border-left: 1px solid color-mix(in srgb, var(--blue) 12%, transparent);
+    }
+
+    .team-name {
+      display: block;
+      font-weight: 450;
+      font-size: var(--secondary-line-size);
+      color: var(--muted);
+      margin-top: 5px;
+      line-height: 1.3;
+    }
+
+    .team-number {
+      font-weight: 800;
+      font-size: 1.1em;
+    }
+
+    .roster-team {
+      display: inline-block;
+      inline-size: 5ch;
+      text-align: right;
+      white-space: pre;
+      font-family: var(--number-font);
+      font-weight: 800;
+      font-size: 1.1em;
+    }
+
+    .rank-number {
+      font-weight: 800;
+      color: var(--text-color);
+    }
+
+    .metric-cell {
+      font-size: .83em;
+      font-weight: 650;
+      text-align: right;
+    }
+
+    .empty-state {
+      flex: 1;
+      min-height: 100px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty-state h3 {
+      color: #374c5d;
+      font-size: clamp(1rem, .8rem + .35vw, 1.6rem);
+      margin: 0;
+    }
+
+    .empty-state p {
+      margin: 9px 0 0;
+      max-width: 42ch;
+      line-height: 1.6;
+      font-size: clamp(.82rem, .7rem + .2vw, 1.1rem);
+    }
+
+    .panel-footer {
+      flex: none;
+      min-height: 32px;
+      padding: 8px 16px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: clamp(.7rem, .6rem + .2vw, 1rem);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 12px;
+    }
+
+    .panel-footer .panel-updated {
+      margin-inline-start: auto;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    dialog {
+      width: min(620px, calc(100% - 28px));
+      max-height: calc(100dvh - 32px);
+      padding: 0;
+      color: var(--text-color);
+      background: var(--panel-background);
+      border: 0;
+      border-radius: 8px;
+      box-shadow: 0 24px 100px #0009;
+    }
+
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+      background: #07131dcc;
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    #help-dialog {
+      inset: auto 16px 16px auto;
+      margin: 0;
+      width: min(480px, calc(100% - 32px));
+    }
+
+    #help-dialog p + p {
+      margin-top: 16px;
+    }
+
+    .dialog-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 22px 24px;
+      background: var(--panel-heading);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .dialog-heading h2 {
+      font-size: 1.1rem;
+      letter-spacing: .03em;
+    }
+
+    .close-dialog {
+      border: 0;
+      background: transparent;
+      padding: 4px 8px;
+      font-size: 1.5rem;
+      color: #546a7c;
+    }
+
+    .form-body {
+      padding: 24px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 18px;
+      min-width: 0;
+    }
+
+    .form-field label {
+      font-size: .86rem;
+      font-weight: 700;
+    }
+
+    .form-field input,
+    .form-field select {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid #b7c5d0;
+      border-radius: 4px;
+      padding: 11px 12px;
+      background: var(--panel-background);
+      color: var(--text-color);
+    }
+
+    .form-field small {
+      color: var(--muted);
+      font-size: .75rem;
+      line-height: 1.5;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 18px;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .input-group input {
+      flex: 1;
+    }
+
+    .input-group button {
+      flex: none;
+      border: 1px solid #b7c5d0;
+      border-radius: 4px;
+      color: #263f52;
+      background: #eef3f7;
+      padding: 8px 12px;
+      font-size: .8rem;
+      font-weight: 700;
+    }
+
+    .form-message {
+      font-size: .82rem;
+      color: #8e2d24;
+      line-height: 1.5;
+      margin: 0 0 16px;
+      white-space: pre-line;
+    }
+
+    .help-text {
+      font-size: .76rem;
+      line-height: 1.6;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .help-text a {
+      color: #1956a6;
+    }
+
+    .fullscreen-toggle {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #b7c5d0;
+      border-radius: 4px;
+      background: #eef3f7;
+      color: #263f52;
+      text-align: left;
+      font-weight: 700;
+    }
+
+    .form-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 18px 24px;
+      background: var(--panel-heading);
+      border-top: 1px solid var(--line);
+    }
+
+    .form-actions button {
+      padding: 10px 18px;
+      border: 1px solid #b7c5d0;
+      border-radius: 4px;
+      color: #263f52;
+      background: var(--panel-background);
+      font-weight: 700;
+    }
+
+    .form-actions .save-button {
+      background: #1d425e;
+      border-color: #1d425e;
+      color: var(--on-dark);
+    }
+
+    @container (width < 580px) {
+      .table-heading th {
+        padding-inline: 7px;
+      }
+
+      .table-body td,
+      .table-body th {
+        padding-inline: 7px;
+      }
+
+      .alliance {
+        font-size: 1em;
+      }
+
+      .match-time {
+        white-space: normal;
+      }
+
+      .note-long {
+        display: none;
+      }
+
+      .note-short {
+        display: inline;
+        letter-spacing: 0;
+      }
+    }
+
+    @media (min-width: 761px) and (orientation: landscape) {
+      .display-grid {
+        grid-template-rows: auto auto minmax(0, 1fr) auto;
+        row-gap: 0;
+      }
+
+      .panel {
+        display: grid;
+        grid-row: span 4;
+        grid-template-rows: auto auto minmax(0, 1fr) auto;
+        grid-template-rows: subgrid;
+      }
+
+      .panel-title {
+        grid-row: 1;
+      }
+
+      .data-area {
+        display: grid;
+        grid-row: 2 / span 2;
+        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-rows: subgrid;
+      }
+
+      .table-heading {
+        grid-row: 1;
+      }
+
+      .table-heading > table {
+        height: 100%;
+      }
+
+      .table-viewport {
+        grid-row: 2;
+      }
+
+      .empty-state {
+        grid-row: 1 / span 2;
+      }
+
+      .panel-footer {
+        grid-row: 4;
+      }
+    }
+
+    @media (min-width: 2200px) {
+      .toolbar .control {
+        font-size: 1.15rem;
+        padding: 14px 20px;
+      }
+
+      .panel-context,
+      .panel-footer {
+        font-size: 1rem;
+      }
+    }
+
+    @media (max-width: 1050px) {
+      .clock {
+        display: none;
+      }
+
+      .masthead {
+        gap: 16px;
+      }
+
+      .toolbar {
+        gap: 5px;
+      }
+
+      .control {
+        padding-inline: 10px;
+      }
+    }
+
+    @media (max-width: 760px), (orientation: portrait) {
+      .display-grid {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr);
+        gap: calc(var(--panel-gap) * 2 / 3);
+        padding: calc(var(--panel-gap) * 2 / 3);
+      }
+
+      .masthead {
+        flex-wrap: wrap;
+        padding: 12px 16px;
+        gap: 10px 16px;
+      }
+
+      .event-heading {
+        flex-basis: 50%;
+      }
+
+      h1 {
+        font-size: 1rem;
+      }
+
+      .eyebrow {
+        font-size: .6rem;
+      }
+
+      .toolbar {
+        margin-left: auto;
+      }
+
+      .control {
+        min-height: 36px;
+        padding: 6px 10px;
+        font-size: .76rem;
+      }
+
+      .status-bar {
+        padding: 8px 16px;
+        gap: 7px 14px;
+        font-size: .7rem;
+      }
+
+      .panel-title {
+        padding: 10px 14px;
+      }
+
+      h2 {
+        font-size: .95rem;
+      }
+
+      .panel-context {
+        font-size: .7rem;
+      }
+
+      .table-heading th {
+        padding-block: 8px;
+      }
+
+      .table-body td,
+      .table-body th {
+        padding-block: calc(var(--row-padding) * .93);
+      }
+
+      .panel-footer {
+        min-height: 29px;
+        padding: 7px 12px;
+        font-size: .7rem;
+      }
+
+      .empty-state {
+        padding: 16px;
+      }
+
+      .empty-state h3 {
+        font-size: 1rem;
+      }
+
+      .empty-state p {
+        font-size: .78rem;
+      }
+    }
+
+    @media (max-width: 390px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .form-body {
+        padding: 18px;
+      }
+    }
+
+    @media (max-height: 560px) and (min-width: 761px) and (orientation: landscape) {
+      .masthead {
+        padding-block: 10px;
+      }
+
+      .panel-title {
+        padding-block: 10px;
+      }
+
+      .empty-state {
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="event-heading"><div class="eyebrow"><span id="event-code">Event information</span> <span id="event-scope"></span> <span id="event-stage"></span></div><h1 id="event-title">Schedule and rankings</h1></div>
+    <time class="clock" id="clock" aria-label="Current time"></time>
+    <nav class="toolbar" aria-label="Display controls">
+      <button class="control icon-control" id="help-button" type="button" aria-label="Connection help" title="Connection help" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.2 9a2.8 2.8 0 0 1 5.6 0c0 2-2.8 2-2.8 4"/><circle cx="12" cy="16.5" r=".8" fill="currentColor" stroke="none"/></svg></button>
+      <button class="control control-primary icon-control" id="settings-button" type="button" aria-label="Settings" title="Settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 3-.6 2.1-1.7 1-2.1-.5-2 3.5 1.5 1.6v2l-1.5 1.6 2 3.5 2.1-.5 1.7 1L9 21h4l.6-2.1 1.7-1 2.1.5 2-3.5-1.5-1.6v-2l1.5-1.6-2-3.5-2.1.5-1.7-1L13 3Z" transform="translate(1 0)"/><circle cx="12" cy="12" r="3"/></svg></button>
+    </nav>
+  </header>
+  <div class="status-bar" role="status" aria-live="polite" aria-atomic="true">
+    <span class="connection" id="connection" data-state="idle"><span class="status-dot" aria-hidden="true"></span><span id="connection-label">Waiting for updates</span></span>
+  </div>
+  <main class="display-grid">
+    <section class="panel" aria-labelledby="schedule-title">
+      <div class="panel-title"><div class="panel-heading"><h2 id="schedule-title">Match schedule</h2><span class="panel-context" id="phase-label">Qualifications</span></div></div>
+      <div class="data-area" id="schedule-area">
+        <div class="table-heading" id="schedule-heading" hidden></div>
+        <div class="table-viewport" id="schedule-viewport" tabindex="0" role="region" aria-label="Match schedule, scrollable" hidden><div id="schedule-track"></div></div>
+        <div class="empty-state" id="schedule-empty"><h3>No data</h3><p hidden></p></div>
+      </div>
+      <footer class="panel-footer" id="schedule-footer" hidden><span class="panel-meta" id="schedule-count" hidden></span><span id="schedule-note" hidden></span><time class="panel-updated" id="schedule-updated-at" hidden></time></footer>
+    </section>
+    <section class="panel" aria-labelledby="rankings-title">
+      <div class="panel-title"><div class="panel-heading"><h2 id="rankings-title">Rankings</h2><span class="panel-context" id="ranking-description">Qualification standings</span></div></div>
+      <div class="data-area" id="rankings-area">
+        <div class="table-heading" id="rankings-heading" hidden></div>
+        <div class="table-viewport" id="rankings-viewport" tabindex="0" role="region" aria-label="Team rankings, scrollable" hidden><div id="rankings-track"></div></div>
+        <div class="empty-state" id="rankings-empty"><h3>No data</h3><p hidden></p></div>
+      </div>
+      <footer class="panel-footer" id="rankings-footer" hidden><span class="panel-meta" id="rankings-count" hidden></span><span id="rankings-note" hidden></span><time class="panel-updated" id="rankings-updated-at" hidden></time></footer>
+    </section>
+  </main>
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <form id="settings-form">
+      <div class="dialog-heading"><h2 id="settings-title">Display settings</h2><button type="button" class="close-dialog" id="close-settings" aria-label="Close settings">×</button></div>
+      <div class="form-body">
+        <div class="form-field"><label for="server-url">FTC Live server URL</label><input id="server-url" type="url" placeholder="http://192.168.1.100" autocomplete="url" required><small>Use the address of the scoring computer, including its port if needed.</small></div>
+        <div class="form-field"><label for="event-input">Event code</label><div class="input-group"><input id="event-input" list="event-options" placeholder="Enter an event code" autocomplete="off" required><button type="button" id="load-events">Load events</button></div><datalist id="event-options"></datalist><small id="event-hint">Enter the local event code, or load the server’s available events.</small></div>
+        <div class="form-grid">
+          <div class="form-field"><label for="game-profile-input">Game / season</label><select id="game-profile-input"></select><small>Controls ranking labels and help text. Rankings come from the scoring server.</small></div>
+          <div class="form-field"><label for="phase-input">Display view</label><select id="phase-input"><option value="auto">Automatic</option><option value="qual">Qualifications</option><option value="alliances">Alliances</option><option value="playoff">Playoffs</option><option value="awards">Presented awards</option></select><small>Automatic follows the stage and match lists from the scoring server.</small></div>
+          <div class="form-field"><label for="schedule-scope">Matches to display</label><select id="schedule-scope"><option value="remaining">Remaining matches</option><option value="all">Full schedule</option></select></div>
+          <div class="form-field"><label for="refresh-input">Refresh interval (seconds)</label><input id="refresh-input" type="number" min="5" max="300" step="1" value="60" required></div>
+          <div class="form-field"><label for="query-interval-input">Query interval (seconds)</label><input id="query-interval-input" type="number" min="10" max="300" step="1" value="15" required><small>All requests share this interval. Minimum 10 seconds; default 15 seconds leaves quota headroom.</small></div>
+          <div class="form-field"><label for="speed-input">Scroll speed (pixels/second)</label><input id="speed-input" type="number" min="5" max="100" step="1" value="20" required></div>
+          <div class="form-field"><label for="timezone-input">Event time zone (optional)</label><input id="timezone-input" placeholder="America/Los_Angeles" autocomplete="off"><small>Uses the event’s zone when provided by the API; otherwise the display computer’s zone.</small></div>
+        </div>
+        <div class="form-field"><label for="api-key-input">API key (recommended for live events)</label><input id="api-key-input" type="password" autocomplete="off"><small>Use a key approved for this server. The key stays in this tab. Enter it again after a reload or when you switch servers.</small></div>
+        <div class="form-field"><label for="fullscreen-button">Display mode</label><button class="fullscreen-toggle" id="fullscreen-button" type="button">Enter fullscreen</button></div>
+        <p class="form-message" id="settings-message" role="status" hidden></p>
+      </div>
+      <div class="form-actions"><button type="button" id="cancel-settings">Cancel</button><button type="submit" class="save-button">Save settings</button></div>
+    </form>
+  </dialog>
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <div class="dialog-heading"><h2 id="help-title">Connection help</h2><form method="dialog"><button class="close-dialog" id="close-help" aria-label="Close connection help" autofocus>×</button></form></div>
+    <div class="form-body help-text">
+      <p>Check the scoring server’s address and port in Settings, the event code, and that this computer can reach the event network.</p>
+      <p>If the browser blocks access, check its local-network permission and the scoring server’s cross-origin settings. A local HTTP origin may be required. <a id="swagger-link" href="https://github.com/FIRST-Tech-Challenge/scorekeeper/wiki/API-Documentation" target="_blank" rel="noopener noreferrer">Open FTC Live API documentation</a>.</p>
+      <p>Requests are queued with the query interval from Settings. FTC Live documents 30 requests per five minutes, so the minimum interval is 10 seconds. The default of 15 seconds leaves headroom. Other displays can share the server’s quota.</p>
+      <p>Match lists and rankings appear first. Scheduled times load progressively using the same request budget; a dash can mean the time is still loading or has not been published.</p>
+      <p>Automatic follows the event stage shown beside the event code. During practice it shows the matches loaded on the fields. At alliance selection, rosters appear when the server publishes them. Playoff matches take priority over awards while a published match remains. A league meet uses qualification standings. Use Settings to choose a view yourself.</p>
+      <p>For a divided event, choose your division’s event code. Select the parent event code to see grand finals and awards published for the whole event.</p>
+      <p id="game-help"></p>
+      <p>After a rate-limit response the display waits for Retry-After, or five minutes if the server provides no readable value. Network and CORS errors back off automatically because the browser can hide a rate-limit response.</p>
+      <p id="help-last-error" hidden></p>
+    </div>
+  </dialog>
+  <script>
+  'use strict';
+  //The API adapter, rendering and scrolling logic are kept separate within this single file.
+  /** Start the display after the page has loaded its controls. */
+  (() =>
+  {
+    /** SEASON CONFIGURATION: add future games here; no HTML or renderer edits are needed.
+     * Copy a profile, give it a stable ID, and update its name, season, API metric fields,
+     * labels, explanations and season-specific rulebook link. Add/remove tieBreakers as needed.
+     * Change defaultProfile for new installations; saved selections remain in use.
+     * Unknown saved IDs use the generic fallback. Network pacing and server ranking order
+     * are independent of these presentation profiles. Values are never recalculated here.
+     */
+    const GAME_CONFIG = Object.freeze({
+      defaultProfile: 'biobuzz',
+      fallbackProfile: 'generic',
+      profiles: {
+        biobuzz: {
+          name: 'BIOBUZZ',
+          season: '2026–27',
+          rankingPoints: { field: 'rankingPoints', label: 'RS', description: 'Ranking score is the average ranking points per match.' },
+          tieBreakers: [
+            { field: 'tbp1', label: 'Avg Match', description: 'Average alliance match points excluding foul points.' },
+            { field: 'tbp2', label: 'Avg Tips', description: 'Average alliance hive tips.' },
+            { field: 'tbp3', label: 'Avg AUTO', description: 'Average points in the autonomous period.' }
+          ],
+          rankingNotes: 'Surrogate matches are excluded; disqualified matches contribute zero.',
+          documentation: { url: 'https://ftc-resources.firstinspires.org/ftc/archive/2027/game/manual#page=151', label: 'BIOBUZZ ranking criteria' }
+        },
+        generic: {
+          name: 'Generic FTC',
+          season: '',
+          rankingPoints: { field: 'rankingPoints', label: 'RP', description: 'Ranking points.' },
+          tieBreakers: [
+            { field: 'tbp1', label: 'Tie-break 1', description: 'First tie-breaker for this game.' },
+            { field: 'tbp2', label: 'Tie-break 2', description: 'Second tie-breaker for this game.' }
+          ],
+          rankingNotes: 'Use the event’s game manual to interpret its ranking metrics.',
+          documentation: { url: 'https://github.com/FIRST-Tech-Challenge/scorekeeper/wiki/API-Documentation', label: 'FTC Live API documentation' }
+        }
+      }
+    });
+    const STORAGE_KEY = 'ftc-pit-display-v1';
+    const MIN_QUERY_INTERVAL_SECONDS = 10;
+    const DEFAULTS = Object.freeze({ server: '', event: '', phaseMode: 'auto', refresh: 60, queryInterval: 15, speed: 20, timeZone: '', scope: 'remaining', gameProfile: null });
+    const PHASE_LABELS = Object.freeze({ qual: 'Qualifications', playoff: 'Playoffs', loaded: 'Loaded matches' });
+    const DISPLAY_MODES = Object.freeze(['auto', 'qual', 'alliances', 'playoff', 'awards']);
+    const EVENT_STAGES = Object.freeze(['Future', 'Setup', 'Practice', 'Qualifications', 'Alliance Selection', 'Playoffs', 'Archived']);
+    const MATCH_LABELS = Object.freeze({ UNPLAYED: 'Scheduled', AUTO: 'In progress', TELEOP: 'In progress', REVIEW: 'Under review', SUBMITTED: 'Score submitted', CANCELLED: 'Cancelled' });
+    //Keep presentation metadata together; source loading and automatic-selection policy live below.
+    const PRIMARY_VIEWS = Object.freeze({
+      matches: { title: 'Match schedule', context: '', noun: 'match', caption: 'Match schedule', emptyTitle: 'Schedule not available yet' },
+      alliances: { title: 'Alliances', context: 'Playoffs', noun: 'alliance', caption: 'Published playoff alliances', emptyTitle: 'Alliances not available yet' },
+      awards: { title: 'Awards', context: 'Presented', noun: 'recipient', caption: 'Publicly presented award recipients', emptyTitle: 'No awards presented yet' }
+    });
+    const API_TIMEOUT_MS = 8000;
+    const DETAIL_CACHE_MS = 300000;
+    const DETAIL_RETRY_MS = 30000;
+    const RATE_BACKOFF_MS = 300000;
+    const NETWORK_BACKOFF_MS = Object.freeze([30000, 60000, 120000, 300000]);
+    const VIEWER_STATUS_LABELS = Object.freeze({ idle: 'Waiting for updates', connecting: 'Updating', connected: 'Live', partial: 'Some data unavailable', error: 'Updates unavailable' });
+    const LOOP_PAUSE_MS = 4000;
+    const ALLIANCE_TEAM_SLOTS = 2;
+    const TEAM_NUMBER_DIGITS = 5;
+    const TEAM_NUMBER_PLACEHOLDER = '\u2007';
+
+    /**
+     * Find a page control by its HTML ID.
+     * @param {string} id - ID from the page markup.
+     * @returns {HTMLElement|null} The matching element, if present.
+     */
+    const $ = (id) => document.getElementById(id);
+
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+    /**
+     * Check whether a JSON value can hold named fields.
+     * @param {unknown} value - Parsed JSON value.
+     * @returns {boolean} True for a non-null object other than an array.
+     */
+    const isObject = (value) => (value !== null) && (typeof value === 'object') && !Array.isArray(value);
+
+    /**
+     * Convert a scalar to plain text for display.
+     * @param {unknown} value - Value to format.
+     * @returns {string} An empty string for objects and missing values.
+     */
+    const safeText = (value) => (value === null) || (value === undefined) || (typeof value === 'object') ? '' : String(value);
+
+    /**
+     * Keep positive timestamps and drop the server’s missing-time values.
+     * @param {unknown} value - Timestamp in epoch milliseconds.
+     * @returns {number|null} Valid timestamp or null.
+     */
+    const positiveTime = (value) => (typeof value === 'number') && Number.isFinite(value) && (value > 0) ? value : null;
+
+    /**
+     * Clamp a numeric setting to its allowed range.
+     * @param {unknown} value - Form or saved setting.
+     * @param {number} fallback - Value to use when conversion fails.
+     * @param {number} min - Lowest allowed value.
+     * @param {number} max - Highest allowed value.
+     * @returns {number} Value to use for the setting.
+     */
+    const boundedNumber = (value, fallback, min, max) => Number.isFinite(Number(value)) ? Math.min(max, Math.max(min, Number(value))) : fallback;
+
+    /**
+     * Pick the default for a new display and the generic profile for an unknown game.
+     * @param {unknown} value - Stored or selected profile ID.
+     * @returns {string} Key in GAME_CONFIG.profiles.
+     */
+    function resolveProfileId(value)
+    {
+      if ((value === undefined) || (value === null) || (value === ''))
+      {
+        return GAME_CONFIG.defaultProfile;
+      }
+
+      return (typeof value === 'string') && Object.hasOwn(GAME_CONFIG.profiles, value) ? value : GAME_CONFIG.fallbackProfile;
+    }
+
+    /**
+     * Look up the game chosen in Settings.
+     * @returns {object} Profile used for labels and rules.
+     */
+    function gameProfile()
+    {
+      return GAME_CONFIG.profiles[resolveProfileId(settings.gameProfile)];
+    }
+
+    /**
+     * Build the text for a game in the season menu.
+     * @param {object} profile - Game profile with a name and optional season.
+     * @returns {string} Game name with season when available.
+     */
+    function profileLabel(profile)
+    {
+      return [profile.name, profile.season].filter(Boolean).join(' · ');
+    }
+
+    /**
+     * Read the server’s value for one ranking column.
+     * @param {object} row - Display row with a metrics object.
+     * @param {object} metric - Column definition with a field name.
+     * @returns {string} Metric text or an empty cell.
+     */
+    function metricValue(row, metric)
+    {
+      return Object.hasOwn(row.metrics, metric.field) ? row.metrics[metric.field] : '';
+    }
+
+    /**
+     * Create an element and put any supplied value in its text content.
+     * @param {string} tag - HTML tag name.
+     * @param {string} [className] - CSS class or classes.
+     * @param {unknown} [value] - Text to show.
+     * @returns {HTMLElement} New element ready to insert.
+     */
+    function element(tag, className, value)
+    {
+      const node = document.createElement(tag);
+
+      if (className)
+      {
+        node.className = className;
+      }
+
+      if (value !== undefined)
+      {
+        node.textContent = safeText(value);
+      }
+
+      return node;
+    }
+
+    /**
+     * Build a fixed-width team slot with an accessible label.
+     * @param {string} team - Team number or an empty slot.
+     * @param {string} [className] - Class for this type of team slot.
+     * @returns {HTMLElement} Span for the alliance or roster.
+     */
+    function teamNumberElement(team, className = 'alliance-team')
+    {
+      const slot = element('span', className, team.padStart(TEAM_NUMBER_DIGITS, TEAM_NUMBER_PLACEHOLDER));
+
+      if (team)
+      {
+        slot.setAttribute('aria-label', `Team ${team}`);
+      }
+      else
+      {
+        slot.setAttribute('aria-hidden', 'true');
+      }
+
+      return slot;
+    }
+
+    /**
+     * Turn a scoring server address into the base URL used for all requests.
+     * @param {string} value - Address entered or saved by the operator.
+     * @returns {string} HTTP or HTTPS base URL without a trailing slash.
+     * @throws {Error} For an invalid URL, embedded credentials, query, or fragment.
+     */
+    function normalizeServer(value)
+    {
+      const url = new URL(value.trim());
+
+      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password)
+      {
+        throw new Error('Use an HTTP or HTTPS server URL without embedded credentials.');
+      }
+
+      if (url.search || url.hash)
+      {
+        throw new Error('Use the server address without a query string or fragment.');
+      }
+
+      url.pathname = url.pathname.replace(/\/api(?:\/\d{4})?\/v[12]\/?$/, '').replace(/\/$/, '');
+      return url.href.replace(/\/$/, '');
+    }
+
+    /**
+     * Load saved settings, upgrade old choices, and restore defaults when storage fails.
+     * @returns {object} Validated display settings for this tab.
+     */
+    function readSettings()
+    {
+      try
+      {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+
+        if (!isObject(saved))
+        {
+          return { ...DEFAULTS };
+        }
+
+        return {
+          server: saved.server ? normalizeServer(safeText(saved.server)) : '',
+          event: safeText(saved.event).trim(),
+          //Older qualification displays gain automatic progression; explicit playoff selections stay manual.
+          phaseMode: DISPLAY_MODES.includes(saved.phaseMode) ? saved.phaseMode : saved.phase === 'playoff' ? 'playoff' : 'auto',
+          refresh: boundedNumber(saved.refresh, DEFAULTS.refresh, 5, 300),
+          queryInterval: boundedNumber(saved.queryInterval, DEFAULTS.queryInterval, MIN_QUERY_INTERVAL_SECONDS, 300),
+          speed: boundedNumber(saved.speed, 20, 5, 100),
+          timeZone: safeText(saved.timeZone),
+          scope: saved.scope === 'all' ? 'all' : 'remaining',
+          gameProfile: resolveProfileId(saved.gameProfile)
+        };
+      }
+      catch
+      {
+        return { ...DEFAULTS };
+      }
+    }
+
+    /** Save display preferences when storage is available. The API key stays in memory. */
+    function saveSettings()
+    {
+      try
+      {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      }
+      catch
+      {
+        /*Storage can be disabled for a local file; the current tab still works.*/
+      }
+    }
+
+    /** Describe a failed scoring request and the wait before a retry. */
+    class ApiError extends Error
+    {
+      /**
+       * Keep the cause, HTTP status, and retry delay together.
+       * @param {string} message - Message shown in Help.
+       * @param {string} [kind] - Failure group used by the display.
+       * @param {number} [retryMs] - Delay in milliseconds before retrying.
+       * @param {{status?: number, errorCode?: string}} [response] - Details returned by FTC Live.
+       */
+      constructor(message, kind = 'network', retryMs = 0, response = {})
+      {
+        super(message);
+        this.name = 'ApiError';
+        this.kind = kind;
+        this.retryMs = retryMs;
+        this.status = response.status || 0;
+        this.errorCode = safeText(response.errorCode);
+      }
+    }
+
+    /**
+     * Wait without blocking the page. Cancellation rejects the pending promise.
+     * @param {number} milliseconds - Delay in milliseconds.
+     * @param {AbortSignal} [signal] - Cancels the wait.
+     * @returns {Promise<void>} Settles when the timer ends or the caller cancels.
+     */
+    function waitFor(milliseconds, signal)
+    {
+      return new Promise((resolve, reject) =>
+      {
+        if (signal?.aborted)
+        {
+          reject(new DOMException('Cancelled', 'AbortError'));
+          return;
+        }
+
+        /** Cancel the active timer and release the abort listener. */
+        const abort = () =>
+        {
+          clearTimeout(timer);
+          signal?.removeEventListener('abort', abort);
+          reject(new DOMException('Cancelled', 'AbortError'));
+        };
+
+        const timer = setTimeout(() =>
+        {
+          signal?.removeEventListener('abort', abort);
+          resolve();
+        }, Math.min(2147483647, Math.max(0, milliseconds)));
+        signal?.addEventListener('abort', abort, { once: true });
+      });
+    }
+
+    /**
+     * Space out requests to a single scoring server across discovery, refreshes, and reconnects.
+     * Saved wait times prevent a reload from starting a burst. Web Locks let tabs share a queue.
+     */
+    class RequestGate
+    {
+      /**
+       * Create the pacing queue for one scoring server and restore its saved wait times.
+       * @param {string} origin - Server scheme, host, and port.
+       */
+      constructor(origin)
+      {
+        this.storageKey = `ftc-pit-request-gate-v1:${origin}`;
+        this.lockName = `ftc-pit-requests:${origin}`;
+        this.tail = Promise.resolve();
+        this.nextAllowedAt = 0;
+        this.lastStartedAt = 0;
+        this.blockedUntil = 0;
+        this.failures = 0;
+        this.lastKind = 'rate';
+        this.lastMessage = 'Waiting for the request limit to reset.';
+        this.sync();
+      }
+
+      /** Merge wait times from other tabs before the next request. */
+      sync()
+      {
+        try
+        {
+          const saved = JSON.parse(localStorage.getItem(this.storageKey) || '{}');
+          this.nextAllowedAt = Math.max(this.nextAllowedAt, positiveTime(saved.nextAllowedAt) || 0);
+          this.lastStartedAt = Math.max(this.lastStartedAt, positiveTime(saved.lastStartedAt) || 0);
+          this.blockedUntil = Math.max(this.blockedUntil, positiveTime(saved.blockedUntil) || 0);
+          this.failures = Math.max(this.failures, boundedNumber(saved.failures, 0, 0, 4));
+
+          if (saved.blockedUntil === this.blockedUntil)
+          {
+            this.lastKind = safeText(saved.kind) || this.lastKind;
+            this.lastMessage = safeText(saved.message) || this.lastMessage;
+          }
+        }
+        catch
+        {
+          /*The in-memory gate remains active when storage is unavailable.*/
+        }
+      }
+
+      /** Save the latest request time, cooldown, and failure count for this server. */
+      persist()
+      {
+        try
+        {
+          localStorage.setItem(this.storageKey, JSON.stringify({ nextAllowedAt: this.nextAllowedAt, lastStartedAt: this.lastStartedAt, blockedUntil: this.blockedUntil, failures: this.failures, kind: this.lastKind, message: this.lastMessage }));
+        }
+        catch
+        {
+          /*A blocked storage origin still receives in-tab pacing.*/
+        }
+      }
+
+      /**
+       * Describe a queued request that must wait for a shared cooldown.
+       * @returns {ApiError} Deferred error with the remaining delay.
+       */
+      cooldownError()
+      {
+        const error = new ApiError(this.lastMessage, this.lastKind, Math.max(0, this.blockedUntil - Date.now()));
+        //A queued query deferred by another response has not failed its own endpoint.
+        error.deferred = true;
+        return error;
+      }
+
+      /**
+       * Queue one operation behind prior requests and apply the shared wait rules.
+       * @template T
+       * @param {() => Promise<T>} operation - Request to start when the gate opens.
+       * @param {AbortSignal} signal - Cancels a queued request.
+       * @param {number} intervalSeconds - Minimum time between request starts, in seconds.
+       * @returns {Promise<T>} Result of the request.
+       */
+      run(operation, signal, intervalSeconds)
+      {
+        /** Start this request when the previous request in this tab settles. */
+        const execute = () => this.runWithLock(operation, signal, intervalSeconds);
+
+        const result = this.tail.then(execute, execute);
+        //The caller gets the original result. A failure must leave the queue open.
+        this.tail = result.catch(() => undefined);
+        return result;
+      }
+
+      /**
+       * Hold the server's browser lock until the request finishes. Use this tab's queue if the browser denies locks.
+       * @template T
+       * @param {() => Promise<T>} operation - Request to run.
+       * @param {AbortSignal} signal - Cancels the lock wait or the request.
+       * @param {number} intervalSeconds - Minimum gap between request starts.
+       * @returns {Promise<T>} Result of the request.
+       */
+      async runWithLock(operation, signal, intervalSeconds)
+      {
+        if (signal?.aborted)
+        {
+          throw new DOMException('Cancelled', 'AbortError');
+        }
+
+        /** Check shared wait times after this tab takes the lock. */
+        const attempt = () => this.runWhenReady(operation, signal, intervalSeconds);
+
+        if (navigator.locks?.request)
+        {
+          try
+          {
+            return await navigator.locks.request(this.lockName, { signal }, attempt);
+          }
+          catch (error)
+          {
+            if (!['SecurityError', 'NotSupportedError'].includes(error.name))
+            {
+              throw error;
+            }
+          }
+        }
+
+        return attempt();
+      }
+
+      /**
+       * Wait for the next start time, reserve it, and run one request.
+       * @template T
+       * @param {() => Promise<T>} operation - Request to start once the gate opens.
+       * @param {AbortSignal} signal - Cancels the wait and prevents the request from starting.
+       * @param {number} intervalSeconds - Minimum gap between request starts.
+       * @returns {Promise<T>} Result of the request.
+       * @throws {ApiError} If the server is still in a cooldown or the request fails.
+       */
+      async runWhenReady(operation, signal, intervalSeconds)
+      {
+        const interval = boundedNumber(intervalSeconds, DEFAULTS.queryInterval, MIN_QUERY_INTERVAL_SECONDS, 300) * 1000;
+
+        while (true)
+        {
+          if (signal?.aborted)
+          {
+            throw new DOMException('Cancelled', 'AbortError');
+          }
+
+          //Check on every wake in case another tab extended the shared cooldown.
+          this.sync();
+
+          if (this.blockedUntil > Date.now())
+          {
+            throw this.cooldownError();
+          }
+
+          const delay = Math.max(this.nextAllowedAt, this.lastStartedAt + interval) - Date.now();
+
+          if (delay <= 0)
+          {
+            break;
+          }
+
+          await waitFor(delay, signal);
+        }
+
+        this.lastStartedAt = Date.now();
+        this.nextAllowedAt = this.lastStartedAt + interval;
+        this.persist();
+
+        try
+        {
+          const data = await operation();
+          this.failures = 0;
+          this.persist();
+          return data;
+        }
+        catch (error)
+        {
+          this.recordCooldown(error);
+          throw error;
+        }
+      }
+
+      /**
+       * Save the next retry time after a rate limit, network failure, timeout, or server error.
+       * @param {Error & {kind?: string, retryMs?: number}} error - Request failure. Its retry delay is updated when a cooldown applies.
+       */
+      recordCooldown(error)
+      {
+        if (error.name === 'AbortError')
+        {
+          return;
+        }
+
+        let delay;
+
+        if (error.kind === 'rate')
+        {
+          delay = error.retryMs || RATE_BACKOFF_MS;
+        }
+        else if (['network', 'timeout', 'server'].includes(error.kind))
+        {
+          this.failures = Math.min(this.failures + 1, NETWORK_BACKOFF_MS.length);
+          delay = NETWORK_BACKOFF_MS[this.failures - 1];
+        }
+        else
+        {
+          return;
+        }
+
+        this.blockedUntil = Math.max(this.blockedUntil, Date.now() + delay);
+        this.lastKind = error.kind;
+        this.lastMessage = error.message;
+        this.persist();
+        error.retryMs = Math.max(error.retryMs || 0, this.blockedUntil - Date.now());
+      }
+    }
+
+    const REQUEST_GATES = new Map();
+
+    /**
+     * Reuse the queue for all API paths on a server.
+     * @param {string} server - Scoring server base URL.
+     * @returns {RequestGate} Shared gate for this origin.
+     */
+    function requestGate(server)
+    {
+      const origin = new URL(server).origin;
+
+      if (!REQUEST_GATES.has(origin))
+      {
+        REQUEST_GATES.set(origin, new RequestGate(origin));
+      }
+
+      return REQUEST_GATES.get(origin);
+    }
+
+    /**
+     * Read match, team, and event data through the FTC Live API.
+     * See the server’s /swagger-docs/ page for its public routes and response fields.
+     * Use the trailing slash on each route to avoid an extra redirect.
+     */
+    class FtcLiveApi
+    {
+      /**
+       * Create a read-only client with its own match cache and a shared request gate.
+       * @param {string} server - Normalized base URL for the scoring server.
+       * @param {string} [key] - Approved API key, held in memory.
+       * @param {number} [queryInterval] - Minimum time in seconds between requests.
+       */
+      constructor(server, key = '', queryInterval = DEFAULTS.queryInterval)
+      {
+        this.server = server;
+        this.key = key;
+        this.queryInterval = boundedNumber(queryInterval, DEFAULTS.queryInterval, MIN_QUERY_INTERVAL_SECONDS, 300);
+        this.gate = requestGate(server);
+        this.detailCache = new Map();
+        this.scheduleBriefs = new Map();
+      }
+
+      /**
+       * Queue a GET through the server’s shared rate limit.
+       * @param {string} path - API path including the leading and trailing slashes.
+       * @param {AbortSignal} signal - Cancels work when the selection changes.
+       * @param {{allowNotReady?: boolean}} [options] - Whether unpublished playoff data is expected.
+       * @returns {Promise<object>} Parsed JSON returned by the endpoint.
+       */
+      async request(path, signal, options = {})
+      {
+        return this.gate.run(() => this.fetchRequest(path, signal, options), signal, this.queryInterval);
+      }
+
+      /**
+       * Send one GET, enforce its timeout, and turn HTTP failures into display errors.
+       * @param {string} path - API path including the leading and trailing slashes.
+       * @param {AbortSignal} callerSignal - Cancels work when the selection changes.
+       * @param {{allowNotReady?: boolean}} [options] - Whether unpublished playoff data is expected.
+       * @returns {Promise<object>} Parsed JSON for a successful request.
+       * @throws {ApiError|DOMException} When the request fails or is cancelled.
+       */
+      async fetchRequest(path, callerSignal, options = {})
+      {
+        const controller = new AbortController();
+
+        /** Forward cancellation from the caller to the active fetch. */
+        const abort = () => controller.abort();
+
+        if (callerSignal?.aborted)
+        {
+          throw new DOMException('Cancelled', 'AbortError');
+        }
+
+        callerSignal?.addEventListener('abort', abort, { once: true });
+        const timeout = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+
+        try
+        {
+          const headers = { Accept: 'application/json' };
+
+          if (this.key)
+          {
+            headers.Authorization = this.key;
+          }
+
+          const response = await fetch(this.server + path, { method: 'GET', headers, credentials: 'omit', cache: 'no-store', signal: controller.signal });
+
+          if (!response.ok)
+          {
+            await this.throwHttpError(response, controller, callerSignal, options.allowNotReady);
+          }
+
+          try
+          {
+            return await response.json();
+          }
+          catch (error)
+          {
+            if (controller.signal.aborted)
+            {
+              throw error;
+            }
+
+            throw new ApiError('FTC Live returned an incompatible response.', 'schema', 0, { status: response.status, errorCode: '' });
+          }
+        }
+        catch (error)
+        {
+          //A cancelled view still owes the shared gate any rate limit already received from the server.
+          if ((error instanceof ApiError) && (error.kind === 'rate'))
+          {
+            throw error;
+          }
+
+          if (callerSignal?.aborted)
+          {
+            throw new DOMException('Cancelled', 'AbortError');
+          }
+
+          if (error instanceof ApiError)
+          {
+            throw error;
+          }
+
+          if (controller.signal.aborted)
+          {
+            throw new ApiError('The scoring server did not respond within 8 seconds.', 'timeout');
+          }
+
+          throw new ApiError('Cannot read FTC Live. Automatic retries are backing off.', 'network');
+        }
+        finally
+        {
+          clearTimeout(timeout);
+          callerSignal?.removeEventListener('abort', abort);
+        }
+      }
+
+      /**
+       * Read the server's Retry-After header and return a wait in milliseconds.
+       * @param {string|null} header - A delay in seconds or an HTTP date.
+       * @returns {number} A wait of at least the minimum query interval. Invalid or past values use the default cooldown.
+       */
+      retryAfterMs(header)
+      {
+        let delayMs;
+
+        if (header && /^\d+(\.\d+)?$/.test(header))
+        {
+          delayMs = Number(header) * 1000;
+        }
+        else
+        {
+          delayMs = Date.parse(header || '') - Date.now();
+        }
+
+        if (!Number.isFinite(delayMs) || (delayMs < 0))
+        {
+          delayMs = RATE_BACKOFF_MS;
+        }
+
+        return Math.max(delayMs, MIN_QUERY_INTERVAL_SECONDS * 1000);
+      }
+
+      /**
+       * Turn a failed HTTP response into the error used by the gate and the display.
+       * @param {Response} response - Response with a known HTTP error status.
+       * @param {AbortController} controller - Stops the fetch and releases an unread rate-limit body.
+       * @param {AbortSignal} callerSignal - Set when the caller cancels, independent of the request timeout.
+       * @param {boolean} [allowNotReady] - Treat an unpublished playoff resource as pending.
+       * @returns {Promise<never>} Rejects with the HTTP error or caller cancellation.
+       */
+      async throwHttpError(response, controller, callerSignal, allowNotReady)
+      {
+        const responseInfo = { status: response.status, errorCode: '' };
+
+        if (response.status === 429)
+        {
+          //Use the headers immediately, even if the body stalls or the caller just changed views.
+          const delayMs = this.retryAfterMs(response.headers.get('Retry-After'));
+          controller.abort();
+          throw new ApiError('FTC Live is rate limiting requests. Automatic retries are waiting.', 'rate', delayMs, responseInfo);
+        }
+
+        try
+        {
+          const body = await response.json();
+          responseInfo.errorCode = safeText(body?.errorCode);
+        }
+        catch (error)
+        {
+          //A timeout or a malformed optional body leaves the HTTP status usable.
+          if (callerSignal?.aborted)
+          {
+            throw error;
+          }
+        }
+
+        if (allowNotReady && (response.status === 503) && (responseInfo.errorCode === 'NOT_READY'))
+        {
+          throw new ApiError('The requested event data is not available yet.', 'not-ready', 0, responseInfo);
+        }
+
+        if ((response.status === 401) || (response.status === 403))
+        {
+          throw new ApiError('FTC Live denied access. Open Connection help for troubleshooting.', 'auth', 0, responseInfo);
+        }
+
+        if (response.status === 404)
+        {
+          throw new ApiError('The event or API endpoint is unavailable.', 'missing', 0, responseInfo);
+        }
+
+        throw new ApiError(`FTC Live returned HTTP ${response.status}.`, 'server', 0, responseInfo);
+      }
+
+      /**
+       * Encode the event code and choose the API version.
+       * @param {string} code - Event code from the scoring server.
+       * @param {number} [version] - FTC Live API version.
+       * @returns {string} Base path for that event with a trailing slash.
+       */
+      eventPath(code, version = 1)
+      {
+        return `/api/v${version}/events/${encodeURIComponent(code)}/`;
+      }
+
+      /**
+       * Check the shape of an optional list before using it.
+       * @param {object} data - JSON response object.
+       * @param {string} property - Expected array field.
+       * @returns {Array} List entries, or an empty list if the field is absent.
+       * @throws {ApiError} When the response or list has the wrong shape.
+       */
+      collection(data, property)
+      {
+        //The Swagger makes these collections optional. Missing means empty; a provided nonarray is incompatible.
+        if (!isObject(data) || ((data[property] !== undefined) && !Array.isArray(data[property])))
+        {
+          throw new ApiError(`FTC Live returned an incompatible ${property} list.`, 'schema');
+        }
+
+        return data[property] || [];
+      }
+
+      /**
+       * Identify a match within the list that supplied it.
+       * @param {'qual'|'playoff'|'loaded'} phase - Source list for the match.
+       * @param {object} brief - Match entry from the list response.
+       * @returns {string} Match detail cache key.
+       */
+      matchKey(phase, brief)
+      {
+        return `${phase}:${brief.matchName || brief.matchNumber}`;
+      }
+
+      /**
+       * Track changes to the server’s match state and result time.
+       * @param {object} brief - Match entry from the list response.
+       * @returns {string} Value used to detect stale cached details.
+       */
+      matchRevision(brief)
+      {
+        return JSON.stringify([brief.finished, brief.matchState, brief.time]);
+      }
+
+      /**
+       * Drop old details when the server changes a match brief.
+       * @param {'qual'|'playoff'|'loaded'} phase - Source list for the match.
+       * @param {object} brief - Match entry from the list response.
+       * @returns {object|undefined} Current cache entry, including any recorded missing detail.
+       */
+      cachedDetail(phase, brief)
+      {
+        const key = this.matchKey(phase, brief);
+        const cached = this.detailCache.get(key);
+
+        //Brief time is a schedule/commit revision, never a scheduledTime. Reruns also invalidate positive/private cached times.
+        if (cached && (cached.sourceRevision !== this.matchRevision(brief)))
+        {
+          this.detailCache.delete(key);
+          return undefined;
+        }
+
+        return cached;
+      }
+
+      /**
+       * Check whether a brief already supplies a scheduled time or a missing-time marker.
+       * @param {object} brief - Match entry from the list response.
+       * @returns {boolean} True when the separate detail request can be skipped.
+       */
+      hasInlineTime(brief)
+      {
+        //Tolerate integer inline times (including unavailable sentinels); invalid extensions must not suppress hydration.
+        return Number.isInteger(brief.scheduledTime);
+      }
+
+      /**
+       * List the events the scoring server makes available.
+       * @param {AbortSignal} signal - Cancels work when the selection changes.
+       * @returns {Promise<string[]>} Event codes for the Settings menu.
+       */
+      async events(signal)
+      {
+        const data = await this.request('/api/v1/events/', signal);
+        const codes = this.collection(data, 'eventCodes');
+
+        if (codes.some((code) => typeof code !== 'string'))
+        {
+          throw new ApiError('The events response does not match the FTC Live API.', 'schema');
+        }
+
+        return codes;
+      }
+
+      /**
+       * Read identifying details for the selected event.
+       * @param {string} code - Event code from the scoring server.
+       * @param {AbortSignal} signal - Cancels work when the selection changes.
+       * @returns {Promise<object>} Server metadata used for the title, fields, and time zone.
+       */
+      async event(code, signal)
+      {
+        const data = await this.request(this.eventPath(code), signal);
+
+        if (!isObject(data) || !['eventCode', 'name', 'finals', 'division', 'start', 'end', 'fieldCount'].some((key) => Object.hasOwn(data, key)))
+        {
+          throw new ApiError('The event response does not match the FTC Live API.', 'schema');
+        }
+
+        return data;
+      }
+
+      /**
+       * Read qualification standings and keep the server’s ranks and metrics.
+       * @param {string} code - Event code from the scoring server.
+       * @param {AbortSignal} signal - Cancels work when the selection changes.
+       * @returns {Promise<object[]>} Rows ordered by rank and team number.
+       */
+      async rankings(code, signal)
+      {
+        const data = await this.request(this.eventPath(code) + 'rankings/', signal);
+        /** Validate each standing before sorting by the rank supplied by FTC Live. */
+        return this.collection(data, 'rankingList').map((row) =>
+        {
+          //Validate consumed fields before normalization, so malformed values cannot become blank IDs or misleading counts.
+          if (!isObject(row) || !Number.isSafeInteger(row.team) || (row.team <= 0) || !Number.isSafeInteger(row.ranking) ||
+            !Number.isSafeInteger(row.matchesPlayed) || ((row.teamName != null) && (typeof row.teamName !== 'string')) ||
+            ['rankingPoints', 'tbp1', 'tbp2', 'tbp3'].some((field) => (row[field] != null) &&
+              !((typeof row[field] === 'string') || ((typeof row[field] === 'number') && Number.isFinite(row[field])))))
+          {
+            throw new ApiError('FTC Live returned an incompatible team ranking.', 'schema');
+          }
+
+          return {
+            id: safeText(row.team), rank: safeText(row.ranking), team: safeText(row.team), name: safeText(row.teamName),
+            played: safeText(row.matchesPlayed),
+            //Keep scalar API metrics so a future profile can also reference tbp3 or other fields.
+            metrics: Object.fromEntries(Object.entries(row).filter(([, value]) => (value === null) || ['string', 'number'].includes(typeof value)).map(([field, value]) => [field, safeText(value)]))
+          };
+        }).sort((a, b) => (Number(a.rank) || Infinity) - (Number(b.rank) || Infinity) || a.team.localeCompare(b.team, undefined, { numeric: true }));
+      }
+
+      /**
+       * Read published playoff alliances for the selected event.
+       * @param {string} code - Event code from the scoring server.
+       * @param {AbortSignal} signal - Cancels work when the selection changes.
+       * @returns {Promise<object[]>} Rows with team slots in seed order.
+       */
+      async alliances(code, signal)
+      {
+        const data = await this.request(this.eventPath(code) + 'elim/alliances/', signal, { allowNotReady: true });
+        /** Keep the server’s roster order and the alliance’s disqualification flag. */
+        return this.collection(data, 'alliances').map((row) =>
+        {
+          if (!isObject(row) || !['seed', 'captain', 'pick1', 'pick2'].every((field) => Number.isInteger(row[field])) || (typeof row.dq !== 'boolean'))
+          {
+            throw new ApiError('FTC Live returned an incompatible alliance.', 'schema');
+          }
+
+          return { id: String(row.seed), seed: String(row.seed), teams: this.alliance(row), dq: row.dq === true };
+        }).filter((row) => row.teams.some(Boolean)).sort((a, b) => Number(a.seed) - Number(b.seed));
+      }
+
+      /**
+       * Read the award recipients the scorekeeper has presented.
+       * @param {string} code - Event code from the scoring server.
+       * @param {AbortSignal} signal - Cancels work when the selection changes.
+       * @returns {Promise<object[]>} One row per recipient, in each award’s presentation order.
+       */
+      async awards(code, signal)
+      {
+        const data = await this.request(this.eventPath(code, 2) + 'awards/', signal);
+        /** An award can have several recipients. Each presented recipient gets a row. */
+        return this.collection(data, 'awards').flatMap((group, groupIndex) =>
+        {
+          if (!isObject(group) || (typeof group.isTeamAward !== 'boolean') ||
+            ((group.name !== undefined) && (typeof group.name !== 'string')) ||
+            ((group.winners !== undefined) && !Array.isArray(group.winners)))
+          {
+            throw new ApiError('FTC Live returned an incompatible award.', 'schema');
+          }
+
+          /** Keep team and individual entries with a published recipient. */
+          return (group.winners || []).flatMap((assignment) =>
+          {
+            if (!isObject(assignment) || ((assignment.name !== undefined) && (typeof assignment.name !== 'string')) ||
+              ((assignment.team !== undefined) && !Number.isInteger(assignment.team)))
+            {
+              throw new ApiError('FTC Live returned an incompatible award recipient.', 'schema');
+            }
+
+            const team = Number.isSafeInteger(assignment.team) && (assignment.team > 0) ? String(assignment.team) : '';
+            const winner = safeText(assignment.name);
+
+            if (!team && !winner.trim())
+            {
+              return [];
+            }
+
+            if (!Number.isInteger(assignment.series))
+            {
+              throw new ApiError('FTC Live returned an incompatible award recipient order.', 'schema');
+            }
+
+            return [{ id: JSON.stringify([groupIndex, assignment.series, team, winner]), award: safeText(group.name) || '—',
+              team, winner, teamAward: group.isTeamAward, series: assignment.series }];
+          }).sort((a, b) => a.series - b.series);
+        });
+      }
+
+      /**
+       * Fetch the detail record for a numbered qualification or named playoff match.
+       * @param {string} code - Event code from the scoring server.
+       * @param {object} brief - Match entry from the list response.
+       * @param {'qual'|'playoff'} phase - Match list to read.
+       * @param {AbortSignal} signal - Cancels work when the selection changes.
+       * @returns {Promise<object>} Match details with an integer scheduledTime.
+       */
+      async matchDetail(code, brief, phase, signal)
+      {
+        const identifier = phase === 'playoff' ? safeText(brief.matchName).toLowerCase() : brief.matchNumber;
+        const version = phase === 'playoff' ? 2 : 1;
+        const resource = phase === 'playoff' ? 'elims' : 'matches';
+        const tail = `events/${encodeURIComponent(code)}/${resource}/${encodeURIComponent(identifier)}/`;
+        //The supplied Swagger guarantees seasonless routes; event dates do not identify an API season.
+        const data = await this.request(`/api/v${version}/` + tail, signal, { allowNotReady: phase === 'playoff' });
+
+        if (!isObject(data) || !Number.isInteger(data.scheduledTime))
+        {
+          throw new ApiError('The match-detail response does not contain a valid scheduledTime.', 'schema');
+        }
+
+        return data;
+      }
+
+      /**
+       * Fetch match briefs from the full schedule or the server’s loaded-match list.
+       * @param {string} code - Event code from the scoring server.
+       * @param {'qual'|'playoff'|'loaded'} phase - Match list to read.
+       * @param {AbortSignal} signal - Cancels work when the selection changes.
+       * @returns {Promise<object[]>} Match rows ready to draw.
+       */
+      async schedule(code, phase, signal)
+      {
+        const path = phase === 'playoff' ? this.eventPath(code, 2) + 'elims/' : this.eventPath(code) + (phase === 'loaded' ? 'matches/active/' : 'matches/');
+        const data = await this.request(path, signal, { allowNotReady: phase === 'playoff' });
+
+        if (signal?.aborted)
+        {
+          throw new DOMException('Cancelled', 'AbortError');
+        }
+
+        const briefs = this.collection(data, 'matches');
+        /** Check that each match has a number and that its provided teams are readable. */
+        briefs.forEach((brief) =>
+        {
+          if (!isObject(brief) || !Number.isInteger(brief.matchNumber) ||
+            ((brief.matchName != null) && (typeof brief.matchName !== 'string')) ||
+            ((brief.red != null) && !isObject(brief.red)) || ((brief.blue != null) && !isObject(brief.blue)))
+          {
+            throw new ApiError('FTC Live returned an incompatible match schedule.', 'schema');
+          }
+        });
+        this.scheduleBriefs.set(phase, briefs);
+        return this.scheduleRows(phase);
+      }
+
+      /**
+       * Check whether every published qualification has an explicit finish flag.
+       * @returns {boolean} True only when the list has at least one match and all are finished.
+       */
+      qualificationScheduleComplete()
+      {
+        const briefs = this.scheduleBriefs.get('qual') || [];
+        //Only explicit completion flags authorize progression, never an empty list or state aliases.
+        return (briefs.length > 0) && briefs.every((brief) => brief.finished === true);
+      }
+
+      /**
+       * Fill one missing match time or refresh one expired detail record.
+       * @param {string} code - Event code from the scoring server.
+       * @param {'qual'|'playoff'} phase - Match list to read.
+       * @param {AbortSignal} signal - Cancels work when the selection changes.
+       * @returns {Promise<{changed: boolean, succeeded: boolean, detailError: ApiError|null}>} Whether the cache changed, a time request succeeded, or Help should show an error.
+       */
+      async hydrateNext(code, phase, signal)
+      {
+        //Do not hold the whole schedule hostage to N detail calls. Fill missing times fairly,
+        //then refresh the oldest cached time. List responses remain authoritative for state.
+        const candidates = (this.scheduleBriefs.get(phase) || []).filter((brief) => !this.hasInlineTime(brief) && ((phase !== 'playoff') || brief.matchName))
+          .map((brief) => ({ brief, cached: this.cachedDetail(phase, brief) }));
+        const missing = candidates.filter((item) => !item.cached);
+        missing.sort((a, b) => Number(a.brief.finished === true) - Number(b.brief.finished === true));
+        const expired = candidates.filter((item) => item.cached && (Date.now() - item.cached.fetchedAt >= (item.cached.retryAfterMs || DETAIL_CACHE_MS))).sort((a, b) => a.cached.fetchedAt - b.cached.fetchedAt);
+        const chosen = missing[0] || expired[0];
+
+        if (!chosen)
+        {
+          return { changed: false, succeeded: false, detailError: null };
+        }
+
+        const key = this.matchKey(phase, chosen.brief);
+        const sourceRevision = this.matchRevision(chosen.brief);
+
+        try
+        {
+          const detail = await this.matchDetail(code, chosen.brief, phase, signal);
+
+          if (signal?.aborted)
+          {
+            throw new DOMException('Cancelled', 'AbortError');
+          }
+
+          this.detailCache.set(key, { detail, fetchedAt: Date.now(), sourceRevision });
+          return { changed: true, succeeded: true, detailError: null };
+        }
+        catch (error)
+        {
+          if (signal?.aborted)
+          {
+            throw new DOMException('Cancelled', 'AbortError');
+          }
+
+          if (!['missing', 'schema', 'not-ready'].includes(error.kind) || (error.errorCode === 'NO_SUCH_EVENT'))
+          {
+            throw error;
+          }
+
+          //One unsupported detail must not prevent other matches from loading their times.
+          this.detailCache.set(key, { detail: null, unavailable: true, fetchedAt: Date.now(), sourceRevision,
+            retryAfterMs: error.kind === 'not-ready' ? Math.max(DETAIL_RETRY_MS, this.queryInterval * 1000) : DETAIL_CACHE_MS });
+          return { changed: true, succeeded: false, detailError: (error.kind === 'not-ready') || (error.errorCode === 'NO_SUCH_MATCH') ? null : error };
+        }
+      }
+
+      /**
+       * Combine list entries with cached details for the schedule table.
+       * @param {'qual'|'playoff'|'loaded'} phase - Match list to read.
+       * @returns {object[]} Display rows ordered by match number and name.
+       */
+      scheduleRows(phase)
+      {
+        /** Read match state from the list and times from the same revision’s details. */
+        return (this.scheduleBriefs.get(phase) || []).map((brief) =>
+        {
+          const name = brief.matchName || String(brief.matchNumber);
+          const cached = this.cachedDetail(phase, brief);
+          const detail = this.hasInlineTime(brief) ? brief : cached?.detail;
+          const state = safeText(brief.matchState).toUpperCase();
+          const finished = brief.finished === true;
+          const active = !finished && ((state === 'AUTO') || (state === 'TELEOP'));
+          const label = finished ? 'Finished' : (phase === 'loaded') && (state === 'UNPLAYED') ? 'Loaded' : Object.hasOwn(MATCH_LABELS, state) ? MATCH_LABELS[state] : '';
+          return {
+            id: `${phase}:${name}`, number: brief.matchNumber, name, field: safeText(brief.field),
+            scheduledTime: positiveTime(detail?.scheduledTime), timeLoaded: Boolean(detail || cached?.unavailable), timeUnavailable: Boolean(cached?.unavailable), startTime: positiveTime(detail?.startTime),
+            finished, active, label, state,
+            red: this.alliance(brief.red), blue: this.alliance(brief.blue),
+            surrogates: {
+              red: [brief.red?.isTeam1Surrogate === true, brief.red?.isTeam2Surrogate === true],
+              blue: [brief.blue?.isTeam1Surrogate === true, brief.blue?.isTeam2Surrogate === true]
+            }
+          };
+        }).sort((a, b) => Number(a.number) - Number(b.number) || a.name.localeCompare(b.name, undefined, { numeric: true }));
+      }
+
+      /**
+       * Read team slots in their assigned order, including unfilled slots.
+       * @param {object} alliance - Qualification or playoff alliance record.
+       * @returns {string[]} Team labels in slot order, with a third slot for a published second pick.
+       */
+      alliance(alliance)
+      {
+        if (!isObject(alliance))
+        {
+          return Array(ALLIANCE_TEAM_SLOTS).fill('');
+        }
+
+        const qualification = ('team1' in alliance) || ('team2' in alliance);
+        const values = qualification ? [alliance.team1, alliance.team2] : [alliance.captain, alliance.pick1];
+
+        if (!qualification && Number.isSafeInteger(alliance.pick2) && (alliance.pick2 > 0))
+        {
+          values.push(alliance.pick2);
+        }
+
+        //Keep empty positions so an unassigned first team never moves its partner into slot one.
+        return values.map((value) =>
+        {
+          const number = ['number', 'string'].includes(typeof value) ? Number(value) : NaN;
+          return Number.isSafeInteger(number) && (number > 0) ? String(number) : '';
+        });
+      }
+    }
+
+    /** Scroll a card in a loop and let the viewer pause it to read or scroll by hand. */
+    class PanelScroller
+    {
+      /**
+       * Attach scrolling, focus, and resize controls to one panel.
+       * @param {'schedule'|'rankings'} prefix - Panel ID prefix.
+       */
+      constructor(prefix)
+      {
+        this.viewport = $(`${prefix}-viewport`);
+        this.track = $(`${prefix}-track`);
+        this.heading = $(`${prefix}-heading`);
+        this.primary = null;
+        this.clone = null;
+        this.offset = 0;
+        this.height = 0;
+        this.overflow = false;
+        this.automatic = false;
+        this.holdUntil = performance.now() + LOOP_PAUSE_MS;
+        this.interacting = false;
+        this.manualUntil = 0;
+        this.lastFrame = 0;
+        this.measureQueued = false;
+
+        /** Pause the loop while the pointer rests over a card. */
+        this.viewport.addEventListener('pointerenter', () =>
+        {
+          this.interacting = true;
+          this.setMode(false);
+        });
+
+        /** Give the reader a short pause before the loop resumes. */
+        this.viewport.addEventListener('pointerleave', () =>
+        {
+          this.interacting = false;
+          this.holdUntil = performance.now() + LOOP_PAUSE_MS;
+        });
+
+        /** Switch to native scrolling when keyboard focus enters a card. */
+        this.viewport.addEventListener('focusin', () => this.setMode(false));
+
+        /** Let a mouse or trackpad take control of scrolling. */
+        this.viewport.addEventListener('wheel', () => this.manual(), { passive: true });
+
+        /** Let touch scrolling take control of the card. */
+        this.viewport.addEventListener('touchstart', () => this.manual(), { passive: true });
+
+        /** Pause the loop while the viewer uses the keyboard. */
+        this.viewport.addEventListener('keydown', () => this.manual());
+
+        /** Keep the last manual position for the next automatic frame. */
+        this.viewport.addEventListener('scroll', () =>
+        {
+          if (!this.automatic)
+          {
+            this.offset = this.viewport.scrollTop;
+          }
+        }, { passive: true });
+
+        /** Recheck the available space when either the table or its card changes size. */
+        this.observer = new ResizeObserver(() => this.queueMeasure());
+        this.observer.observe(this.viewport);
+      }
+
+      /** Allow the viewer to scroll by hand before the automatic loop resumes. */
+      manual()
+      {
+        this.manualUntil = performance.now() + 6000;
+        this.setMode(false);
+      }
+
+      /**
+       * Find the first visible row before replacing a table.
+       * @returns {{id: string, delta: number}|null} Row key and pixel offset for restoring the same position.
+       */
+      anchor()
+      {
+        if (!this.primary)
+        {
+          return null;
+        }
+
+        const top = this.offset;
+
+        for (const row of this.primary.tBodies[0].rows)
+        {
+          if (row.offsetTop + row.offsetHeight > top)
+          {
+            return { id: row.dataset.key, delta: top - row.offsetTop };
+          }
+        }
+
+        return null;
+      }
+
+      /**
+       * Swap in a fresh table and restore the visible row when it still exists.
+       * @param {HTMLTableElement} table - New table with row keys.
+       */
+      replace(table)
+      {
+        const hadPrimary = Boolean(this.primary);
+        const wasAutomatic = this.automatic;
+        const anchor = this.anchor();
+        this.setMode(false);
+
+        if (this.primary)
+        {
+          this.observer.unobserve(this.primary);
+        }
+
+        this.track.replaceChildren(table);
+        this.primary = table;
+        this.clone = null;
+        this.offset = 0;
+        this.observer.observe(table);
+        this.measure();
+
+        if (anchor)
+        {
+          const row = [...table.tBodies[0].rows].find((item) => item.dataset.key === anchor.id);
+
+          if (row)
+          {
+            this.offset = Math.max(0, row.offsetTop + anchor.delta);
+          }
+        }
+
+        if (wasAutomatic && this.overflow)
+        {
+          const virtualOffset = Math.min(this.offset, Math.max(0, this.height - 1));
+          this.viewport.scrollTop = 0;
+          this.setMode(true);
+          this.offset = virtualOffset;
+          this.track.style.transform = `translateY(${-this.offset}px)`;
+        }
+        else
+        {
+          this.offset = Math.min(this.offset, Math.max(0, this.height - this.viewport.clientHeight));
+          this.viewport.scrollTop = this.offset;
+        }
+
+        if (!hadPrimary)
+        {
+          this.holdUntil = performance.now() + LOOP_PAUSE_MS;
+        }
+      }
+
+      /** Remove both table copies and reset the panel’s scroll position. */
+      clear()
+      {
+        this.setMode(false);
+
+        if (this.primary)
+        {
+          this.observer.unobserve(this.primary);
+        }
+
+        this.track.replaceChildren();
+        this.primary = null;
+        this.clone = null;
+        this.offset = 0;
+        this.height = 0;
+        this.overflow = false;
+      }
+
+      /** Group resize events into one measurement on the next frame. */
+      queueMeasure()
+      {
+        if (this.measureQueued)
+        {
+          return;
+        }
+
+        this.measureQueued = true;
+        requestAnimationFrame(() =>
+        {
+          this.measureQueued = false;
+          this.measure();
+        });
+      }
+
+      /** Check for overflow and align the column headings with the scrollable rows. */
+      measure()
+      {
+        if (!this.primary || this.viewport.hidden)
+        {
+          return;
+        }
+
+        const oldHeight = this.height;
+        this.height = this.primary.getBoundingClientRect().height;
+        this.overflow = this.height > this.viewport.clientHeight + 1;
+        this.heading.style.paddingInlineEnd = `${this.viewport.offsetWidth - this.viewport.clientWidth}px`;
+
+        if (!this.overflow)
+        {
+          this.offset = 0;
+          this.setMode(false);
+          this.viewport.scrollTop = 0;
+        }
+        else if (oldHeight && (oldHeight !== this.height))
+        {
+          this.offset = Math.min(this.offset, Math.max(0, this.height - 1));
+        }
+      }
+
+      /**
+       * Switch between the animated loop and browser scrolling while keeping the position.
+       * @param {boolean} automatic - True to start the loop, false for manual scrolling.
+       */
+      setMode(automatic)
+      {
+        if (automatic === this.automatic)
+        {
+          return;
+        }
+
+        if (automatic)
+        {
+          this.offset = this.viewport.scrollTop;
+
+          if (!this.clone && this.primary)
+          {
+            this.clone = this.primary.cloneNode(true);
+            this.clone.setAttribute('aria-hidden', 'true');
+            this.clone.inert = true;
+            this.clone.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
+            this.track.append(this.clone);
+          }
+
+          if (this.clone)
+          {
+            this.clone.hidden = false;
+          }
+
+          this.viewport.scrollTop = 0;
+          this.viewport.classList.add('is-automatic');
+          this.track.style.transform = `translateY(${-this.offset}px)`;
+        }
+        else
+        {
+          this.viewport.classList.remove('is-automatic');
+          this.track.style.transform = '';
+
+          if (this.clone)
+          {
+            this.clone.hidden = true;
+          }
+
+          this.viewport.scrollTop = Math.min(this.offset, Math.max(0, this.height - this.viewport.clientHeight));
+          this.offset = this.viewport.scrollTop;
+        }
+
+        this.automatic = automatic;
+        this.queueMeasure();
+      }
+
+      /**
+       * Advance one frame unless the panel is paused, hidden, or fits on screen.
+       * @param {number} now - Animation frame time in milliseconds.
+       */
+      tick(now)
+      {
+        const delta = this.lastFrame ? Math.min(now - this.lastFrame, 64) : 0;
+        this.lastFrame = now;
+
+        if (!this.primary || this.viewport.hidden || !this.overflow)
+        {
+          return;
+        }
+
+        const held = reducedMotion.matches || this.interacting || this.viewport.contains(document.activeElement) || (now < this.manualUntil) || $('settings-dialog').open || $('help-dialog').open || document.hidden;
+        this.setMode(!held);
+
+        if (this.automatic && (now >= this.holdUntil))
+        {
+          this.offset += delta * settings.speed / 1000;
+
+          if (this.offset >= this.height)
+          {
+            this.offset %= this.height;
+            this.holdUntil = now + LOOP_PAUSE_MS;
+          }
+
+          this.track.style.transform = `translateY(${-this.offset}px)`;
+        }
+      }
+    }
+
+    let settings = readSettings();
+    let apiKey = '';
+    let draftKeyOrigin = '';
+    let api = null;
+    let activeConnectionId = 0;
+    let refreshTimer = null;
+    let pollController = null;
+    let discoveryController = null;
+    let hydrationController = null;
+    //The saved phaseMode is a preference; a temporary auxiliary view still polls its underlying match phase.
+    let activePhase = 'qual';
+    let activeView = 'matches';
+    //The connection ID changes when we reconnect. A view change or a failed read also invalidates the main card.
+    let primaryRevision = 0;
+    let sessionSelection = null;
+    let scheduleRows = [];
+    let allianceRows = [];
+    let awardRows = [];
+    let rankingRows = [];
+    let eventInfo = null;
+    let pollsEventStage = false;
+    let scheduleSignature = '';
+    let rankingSignature = '';
+    const panelStates = { schedule: 'empty', rankings: 'empty' };
+    const scrollers = { schedule: new PanelScroller('schedule'), rankings: new PanelScroller('rankings') };
+
+    /**
+     * Keep the most recent error visible in the Help dialog.
+     * @param {string} message - Text to show to the operator.
+     */
+    function recordIssue(message)
+    {
+      $('help-last-error').textContent = `Last issue: ${message}`;
+      $('help-last-error').hidden = false;
+    }
+
+    /**
+     * Update the status bar and save any error detail for Help.
+     * @param {string} state - Connection state used to select the status label.
+     * @param {string} [detail] - Details of a partial or failed update.
+     */
+    function setConnection(state, detail = '')
+    {
+      $('connection').dataset.state = state;
+      $('connection-label').textContent = VIEWER_STATUS_LABELS[state] || VIEWER_STATUS_LABELS.error;
+
+      if (detail && ['error', 'partial'].includes(state))
+      {
+        recordIssue(detail);
+      }
+    }
+
+    /**
+     * Show the footer only when at least one footer item is visible.
+     * @param {'schedule'|'rankings'} prefix - Panel ID prefix.
+     */
+    function updatePanelFooter(prefix)
+    {
+      const footer = $(`${prefix}-footer`);
+      footer.hidden = !Array.from(footer.children).some((node) => !node.hidden);
+    }
+
+    /**
+     * Show the last successful update in the event’s time zone.
+     * @param {'schedule'|'rankings'} prefix - Panel ID prefix.
+     * @param {number|null} [timestamp] - Last successful update in epoch milliseconds, or null to clear it.
+     */
+    function setPanelUpdated(prefix, timestamp = null)
+    {
+      const node = $(`${prefix}-updated-at`);
+      const label = prefix === 'schedule' ? $('schedule-title').textContent : 'Rankings';
+
+      if (!timestamp)
+      {
+        node.hidden = true;
+        node.textContent = '';
+        node.removeAttribute('datetime');
+        node.removeAttribute('title');
+        node.removeAttribute('aria-label');
+        updatePanelFooter(prefix);
+        return;
+      }
+
+      const date = new Date(timestamp);
+      const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone: resolvedTimeZone() }).format(date);
+      node.dateTime = date.toISOString();
+      node.textContent = `Updated ${time}`;
+      node.title = `Last updated ${date.toLocaleString(undefined, { timeZone: resolvedTimeZone() })}`;
+      node.setAttribute('aria-label', `${label} last updated ${time}`);
+      node.hidden = false;
+      updatePanelFooter(prefix);
+    }
+
+    /**
+     * Show how many entries the current panel contains.
+     * @param {'schedule'|'rankings'} prefix - Panel ID prefix.
+     * @param {number|null} [count] - Displayed rows, or null to hide the count.
+     */
+    function setPanelCount(prefix, count = null)
+    {
+      const node = $(`${prefix}-count`);
+      const noun = prefix === 'schedule' ? PRIMARY_VIEWS[activeView].noun : 'team';
+      node.hidden = count === null;
+      node.textContent = count === null ? '' : `${count} ${noun}${count === 1 ? '' : 's'}`;
+      updatePanelFooter(prefix);
+    }
+
+    /**
+     * Show a brief note under the table, or hide it when empty.
+     * @param {'schedule'|'rankings'} prefix - Panel ID prefix.
+     * @param {string} message - Text to show to the operator.
+     */
+    function setPanelNote(prefix, message)
+    {
+      const note = $(`${prefix}-note`);
+      note.textContent = message;
+      note.hidden = !message;
+      updatePanelFooter(prefix);
+    }
+
+    /**
+     * Replace a table with a message and reset its stored display state.
+     * @param {'schedule'|'rankings'} prefix - Panel ID prefix.
+     * @param {string} title - Heading for the empty panel.
+     * @param {string} message - Text to show to the operator.
+     * @param {string} [state] - Controls whether a zero count and update time remain visible.
+     */
+    function emptyPanel(prefix, title, message, state = 'empty')
+    {
+      scrollers[prefix].clear();
+      $(`${prefix}-heading`).hidden = true;
+      $(`${prefix}-viewport`).hidden = true;
+      $(`${prefix}-empty`).hidden = false;
+      $(`${prefix}-empty`).querySelector('h3').textContent = title;
+      const description = $(`${prefix}-empty`).querySelector('p');
+      description.textContent = message;
+      description.hidden = !message;
+      setPanelCount(prefix, state === 'ok' ? 0 : null);
+      setPanelNote(prefix, '');
+      panelStates[prefix] = state;
+
+      if (state !== 'ok')
+      {
+        setPanelUpdated(prefix);
+      }
+
+      if (prefix === 'schedule')
+      {
+        scheduleSignature = '';
+      }
+      else
+      {
+        rankingSignature = '';
+      }
+    }
+
+    /**
+     * Build the body table and a matching fixed header for a card.
+     * @param {'schedule'|'rankings'} prefix - Panel ID prefix.
+     * @param {string[]} widths - CSS widths in column order.
+     * @param {Array<string|string[]>} labels - Column headings, with optional separate lines.
+     * @param {{caption?: string, allianceHeaders?: boolean}} [options] - Table caption and alliance heading colors.
+     * @returns {HTMLTableElement} Body table with an empty tbody ready for rows.
+     */
+    function tableShell(prefix, widths, labels, options = {})
+    {
+      const headingTable = element('table');
+      headingTable.setAttribute('aria-hidden', 'true');
+      const table = element('table', 'table-body');
+      const caption = element('caption', 'visually-hidden', options.caption || (prefix === 'schedule' ? PRIMARY_VIEWS.matches.caption : 'Qualification team rankings'));
+      table.append(caption);
+
+      for (const target of [headingTable, table])
+      {
+        const group = element('colgroup');
+        widths.forEach((width) =>
+        {
+          const column = element('col');
+          column.style.width = width;
+          group.append(column);
+        });
+        target.append(group);
+        const head = element('thead', target === table ? 'visually-hidden' : '');
+        const row = element('tr');
+        /** Give each column an accessible label, including stacked ranking metrics. */
+        labels.forEach((label, index) =>
+        {
+          const cell = element('th', options.allianceHeaders && (index >= labels.length - 2) ? index === labels.length - 2 ? 'red-heading' : 'blue-heading' : '');
+
+          if (Array.isArray(label))
+          {
+            cell.classList.add('metric-heading');
+            cell.setAttribute('aria-label', label.join(', '));
+            label.forEach((text) => cell.append(element('span', 'metric-heading-line', text)));
+          }
+          else
+          {
+            cell.textContent = label;
+          }
+
+          cell.scope = 'col';
+          row.append(cell);
+        });
+        head.append(row);
+        target.append(head);
+      }
+
+      table.append(element('tbody'));
+      $(`${prefix}-heading`).replaceChildren(headingTable);
+      $(`${prefix}-heading`).hidden = false;
+      $(`${prefix}-viewport`).hidden = false;
+      $(`${prefix}-empty`).hidden = true;
+      return table;
+    }
+
+    /**
+     * Choose the operator’s time zone, the event’s zone, or the browser default.
+     * @returns {string|undefined} Valid time zone name, or undefined for the browser default.
+     */
+    function resolvedTimeZone()
+    {
+      const zone = settings.timeZone || safeText(eventInfo?.timeZone || eventInfo?.timezone);
+
+      try
+      {
+        new Intl.DateTimeFormat(undefined, { timeZone: zone || undefined }).format();
+        return zone || undefined;
+      }
+      catch
+      {
+        return undefined;
+      }
+    }
+
+    /**
+     * Format a match time for the event clock.
+     * @param {number|null} timestamp - Epoch milliseconds from the match record.
+     * @returns {string} Local event time, or a dash when unavailable.
+     */
+    function displayTime(timestamp)
+    {
+      if (!timestamp)
+      {
+        return '—';
+      }
+
+      try
+      {
+        return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone: resolvedTimeZone() }).format(new Date(timestamp));
+      }
+      catch
+      {
+        return '—';
+      }
+    }
+
+    /** Show matches in the chosen scope and mark the match state supplied by the server. */
+    function renderSchedule()
+    {
+      const rows = settings.scope === 'all' ? scheduleRows : scheduleRows.filter((row) => !row.finished && (row.state !== 'CANCELLED'));
+      panelStates.schedule = 'ok';
+
+      if (!rows.length)
+      {
+        if (activePhase === 'loaded')
+        {
+          emptyPanel('schedule', scheduleRows.length ? 'No remaining loaded matches' : 'No matches loaded', '', 'ok');
+        }
+        else if (!scheduleRows.length)
+        {
+          emptyPanel('schedule', PRIMARY_VIEWS.matches.emptyTitle, '', 'ok');
+        }
+        else if (activePhase === 'playoff')
+        {
+          emptyPanel('schedule', 'No remaining published matches', 'Further matches may be published.', 'ok');
+        }
+        else
+        {
+          emptyPanel('schedule', 'No remaining matches', 'No qualification matches remain on this schedule.', 'ok');
+        }
+
+        return;
+      }
+
+      const showField = Number(eventInfo?.fieldCount) !== 1;
+      const signature = JSON.stringify([activeView, rows, settings.scope, resolvedTimeZone(), showField]);
+
+      if (signature === scheduleSignature)
+      {
+        return;
+      }
+
+      scheduleSignature = signature;
+      const showTime = activePhase !== 'loaded';
+      const labels = ['Match'];
+      let widths;
+
+      if (showTime)
+      {
+        labels.push('Time');
+        widths = showField ? ['14%', '18%', '12%', '28%', '28%'] : ['14%', '18%', '34%', '34%'];
+      }
+      else
+      {
+        widths = showField ? ['20%', '12%', '34%', '34%'] : ['22%', '39%', '39%'];
+      }
+
+      if (showField)
+      {
+        labels.push('Field');
+      }
+
+      labels.push('Red alliance', 'Blue alliance');
+      const table = tableShell('schedule', widths, labels, { allianceHeaders: true, caption: PHASE_LABELS[activePhase] });
+
+      for (const match of rows)
+      {
+        table.tBodies[0].append(scheduleMatchRow(match, showTime, showField));
+      }
+
+      scrollers.schedule.replace(table);
+      setPanelCount('schedule', rows.length);
+      const notes = [];
+
+      if (showTime && rows.some((row) => !row.scheduledTime))
+      {
+        notes.push('— = time unavailable');
+      }
+
+      if (rows.some((row) => row.surrogates.red.includes(true) || row.surrogates.blue.includes(true)))
+      {
+        notes.push('* = surrogate');
+      }
+
+      if (rows.some((row) => (row.red.length > 2) || (row.blue.length > 2)))
+      {
+        notes.push('Alliance rosters shown. Field staff confirm who plays.');
+      }
+
+      setPanelNote('schedule', notes.join(' · '));
+    }
+
+    /**
+     * Build one schedule row with the match name, state, and published teams.
+     * @param {object} match - Match details prepared by the scoring client.
+     * @param {boolean} showTime - Include the start time for a scheduled match.
+     * @param {boolean} showField - Include the field column for this event.
+     * @returns {HTMLTableRowElement} Row for the schedule table.
+     */
+    function scheduleMatchRow(match, showTime, showField)
+    {
+      const row = element('tr', match.active ? 'active-match' : '');
+      row.dataset.key = match.id;
+      const heading = element('th');
+      heading.scope = 'row';
+      heading.append(element('span', 'match-label', match.name));
+
+      if (match.label)
+      {
+        const status = element('span', 'row-note');
+        const shortLabel = match.active ? 'Live' : match.label;
+        status.append(element('span', 'note-long', match.label), element('span', 'note-short', shortLabel));
+        heading.append(status);
+      }
+
+      row.append(heading);
+
+      if (showTime)
+      {
+        row.append(element('td', 'match-time', displayTime(match.scheduledTime)));
+      }
+
+      if (showField)
+      {
+        const field = match.field === '0' ? 'TBD' : match.field || '—';
+        row.append(element('td', 'field-name', field));
+      }
+
+      row.append(matchAllianceCell(match, 'red'), matchAllianceCell(match, 'blue'));
+      return row;
+    }
+
+    /**
+     * Fill one alliance cell in team order and mark surrogate teams.
+     * @param {object} match - Match with team slots and their surrogate flags.
+     * @param {'red'|'blue'} colour - Alliance to show in this cell.
+     * @returns {HTMLTableCellElement} Alliance cell with a slot for each listed team.
+     */
+    function matchAllianceCell(match, colour)
+    {
+      const cell = element('td', `${colour}-cell`);
+      const alliance = element('div', 'alliance');
+
+      for (const [index, team] of match[colour].entries())
+      {
+        const slot = teamNumberElement(team);
+
+        if (team && match.surrogates[colour][index])
+        {
+          slot.dataset.surrogate = '';
+          slot.setAttribute('aria-label', `Team ${team}, surrogate`);
+        }
+
+        alliance.append(slot);
+      }
+
+      cell.append(alliance);
+      return cell;
+    }
+
+    /** Draw the published alliance roster on the primary card. */
+    function renderAlliances()
+    {
+      panelStates.schedule = 'ok';
+
+      if (!allianceRows.length)
+      {
+        emptyPanel('schedule', PRIMARY_VIEWS.alliances.emptyTitle, '', 'ok');
+        return;
+      }
+
+      const signature = JSON.stringify([activeView, allianceRows]);
+
+      if (signature === scheduleSignature)
+      {
+        return;
+      }
+
+      scheduleSignature = signature;
+      const hasSecondPick = allianceRows.some((row) => row.teams.length > 2);
+      const widths = hasSecondPick ? ['22%', '26%', '26%', '26%'] : ['22%', '39%', '39%'];
+      const labels = hasSecondPick ? ['Alliance', 'Captain', 'Pick 1', 'Pick 2'] : ['Alliance', 'Captain', 'Partner'];
+      const table = tableShell('schedule', widths, labels, { caption: PRIMARY_VIEWS.alliances.caption });
+      /** Leave empty team slots in place so team roles stay in the correct columns. */
+      allianceRows.forEach((row) =>
+      {
+        const tr = element('tr');
+        tr.dataset.key = row.id;
+        const seed = element('th', 'rank-number', row.seed);
+        seed.scope = 'row';
+
+        if (row.dq)
+        {
+          seed.append(element('span', 'row-note', 'Disqualified'));
+        }
+
+        tr.append(seed);
+
+        for (let index = 0; index < labels.length - 1; index++)
+        {
+          const cell = element('td');
+          cell.append(teamNumberElement(row.teams[index] || '', 'roster-team'));
+          tr.append(cell);
+        }
+
+        table.tBodies[0].append(tr);
+      });
+      scrollers.schedule.replace(table);
+      setPanelCount('schedule', allianceRows.length);
+      setPanelNote('schedule', '');
+    }
+
+    /** Draw one table row for each presented award recipient. */
+    function renderAwards()
+    {
+      panelStates.schedule = 'ok';
+
+      if (!awardRows.length)
+      {
+        emptyPanel('schedule', PRIMARY_VIEWS.awards.emptyTitle, '', 'ok');
+        return;
+      }
+
+      const signature = JSON.stringify([activeView, awardRows]);
+
+      if (signature === scheduleSignature)
+      {
+        return;
+      }
+
+      scheduleSignature = signature;
+      const table = tableShell('schedule', ['50%', '50%'], ['Award', 'Recipient'], { caption: PRIMARY_VIEWS.awards.caption });
+      /** Display a team number for a team award and a name for an individual award. */
+      awardRows.forEach((row) =>
+      {
+        const tr = element('tr');
+        tr.dataset.key = row.id;
+        const award = element('th', '', row.award);
+        award.scope = 'row';
+        const recipient = element('td');
+
+        if (row.teamAward)
+        {
+          recipient.append(element('span', 'team-number', row.team ? `Team ${row.team}` : row.winner));
+        }
+        else
+        {
+          recipient.append(element('span', '', row.winner || '—'));
+
+          if (row.team)
+          {
+            recipient.append(element('span', 'team-name', `Team ${row.team}`));
+          }
+        }
+
+        tr.append(award, recipient);
+        table.tBodies[0].append(tr);
+      });
+      scrollers.schedule.replace(table);
+      setPanelCount('schedule', awardRows.length);
+      setPanelNote('schedule', '');
+    }
+
+    /** Draw the main card using the view currently selected. */
+    function renderPrimary()
+    {
+      if (activeView === 'alliances')
+      {
+        renderAlliances();
+      }
+      else if (activeView === 'awards')
+      {
+        renderAwards();
+      }
+      else
+      {
+        renderSchedule();
+      }
+    }
+
+    /** Draw qualification standings using the chosen game’s ranking labels. */
+    function renderRankings()
+    {
+      panelStates.rankings = 'ok';
+
+      if (!rankingRows.length)
+      {
+        emptyPanel('rankings', 'Rankings not available yet', '', 'ok');
+        return;
+      }
+
+      const profile = gameProfile();
+      const signature = JSON.stringify([rankingRows, resolveProfileId(settings.gameProfile)]);
+
+      if (signature === rankingSignature)
+      {
+        return;
+      }
+
+      rankingSignature = signature;
+      const metricHeading = [profile.rankingPoints, ...profile.tieBreakers].map((definition) => definition.label);
+      const table = tableShell('rankings', ['13%', '43%', '14%', '30%'], ['Rank', 'Team', 'Played', metricHeading]);
+      /** Keep the displayed rank and all metric lines attached to the same team. */
+      rankingRows.forEach((row) =>
+      {
+        const tr = element('tr');
+        tr.dataset.key = row.id;
+        tr.append(element('td', 'rank-number', row.rank === '0' ? 'NP' : row.rank));
+        const team = element('th');
+        team.scope = 'row';
+        team.append(element('span', 'team-number', row.team));
+
+        if (row.name)
+        {
+          team.append(element('span', 'team-name', row.name));
+        }
+
+        tr.append(team, element('td', 'metric-cell', row.played || '—'));
+        const metric = element('td', 'metric-cell', metricValue(row, profile.rankingPoints) || '—');
+        metric.title = profile.rankingPoints.description;
+        profile.tieBreakers.forEach((definition) =>
+        {
+          const value = metricValue(row, definition);
+          const line = element('span', 'team-name', value || '—');
+          line.title = definition.description;
+          metric.append(line);
+        });
+        tr.append(metric);
+        table.tBodies[0].append(tr);
+      });
+      scrollers.rankings.replace(table);
+      setPanelCount('rankings', rankingRows.length);
+    }
+
+    /** Fill Help with ranking terms and the rulebook link for the selected game. */
+    function renderGameHelp()
+    {
+      const profile = gameProfile();
+      const definitions = [profile.rankingPoints, ...profile.tieBreakers].map((metric) => `${metric.label}: ${metric.description}`).join(' ');
+      const help = $('game-help');
+      help.replaceChildren(element('strong', '', `${profileLabel(profile)}: `), document.createTextNode(`${definitions} ${profile.rankingNotes} `));
+
+      if (profile.documentation?.url)
+      {
+        const url = new URL(profile.documentation.url);
+
+        if (['http:', 'https:'].includes(url.protocol))
+        {
+          const link = element('a', '', profile.documentation.label);
+          link.href = url.href;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          help.append(link);
+        }
+      }
+    }
+
+    /**
+     * Clear affected data and record the cause for the operator.
+     * @param {'schedule'|'rankings'} prefix - Panel ID prefix.
+     * @param {ApiError} error - Failure from a panel request.
+     */
+    function reportPanelError(prefix, error)
+    {
+      if (error.deferred)
+      {
+        return;
+      }
+
+      //A failed network connection affects the origin; an HTTP error can be endpoint-specific.
+      const affected = ['network', 'timeout'].includes(error.kind) || (error.errorCode === 'NO_SUCH_EVENT') ? ['schedule', 'rankings'] : [prefix];
+
+      if (affected.includes('schedule'))
+      {
+        //A buffered response from before this failure must not resurrect the cleared primary card.
+        primaryRevision++;
+        stopHydration();
+      }
+
+      /** Discard data in each affected card before drawing its empty state. */
+      affected.forEach((panel) =>
+      {
+        if (panel === 'schedule')
+        {
+          scheduleRows = [];
+          allianceRows = [];
+          awardRows = [];
+        }
+        else
+        {
+          rankingRows = [];
+        }
+
+        emptyPanel(panel, 'No data', '', 'error');
+      });
+      recordIssue(error.message || 'Unable to read data from FTC Live.');
+    }
+
+    /**
+     * Capture the view and settings before starting async work.
+     * @returns {object} Settings plus the active phase, view, and revision.
+     */
+    function selectionSnapshot()
+    {
+      return { ...settings, phase: activePhase, view: activeView, revision: primaryRevision };
+    }
+
+    /**
+     * Check that a result still belongs to the connection and view on screen.
+     * @param {number} connectionId - ID of the connection that started this work.
+     * @param {ReturnType<typeof selectionSnapshot>} selection - Settings and view at the start of the request.
+     * @returns {boolean} True when the result may still update the display.
+     */
+    function isCurrentSelection(connectionId, selection)
+    {
+      //Every asynchronous primary commit checks both connection identity and the displayed data revision.
+      return (connectionId === activeConnectionId) && (selection.phase === activePhase) && (selection.view === activeView) && (selection.revision === primaryRevision);
+    }
+
+    /** Cancel the background loop that fills missing match times. */
+    function stopHydration()
+    {
+      const controller = hydrationController;
+      hydrationController = null;
+      controller?.abort();
+    }
+
+    /** Set the title, phase label, and accessible name for the active view. */
+    function updatePrimaryHeader()
+    {
+      const view = PRIMARY_VIEWS[activeView];
+      const title = (activePhase === 'loaded') && (activeView === 'matches') ? 'Field activity' : view.title;
+      $('schedule-title').textContent = title;
+      $('phase-label').textContent = view.context || PHASE_LABELS[activePhase];
+      $('schedule-viewport').setAttribute('aria-label', `${title}, scrollable`);
+    }
+
+    /**
+     * Switch the main card and discard results still loading for the old view.
+     * @param {'matches'|'alliances'|'awards'} view - Content to show in the main panel.
+     * @param {'qual'|'playoff'|'loaded'} [phase] - Match list behind the view.
+     */
+    function activateView(view, phase = activePhase)
+    {
+      if ((phase === activePhase) && (view === activeView))
+      {
+        return;
+      }
+
+      stopHydration();
+      activePhase = phase;
+      activeView = view;
+      primaryRevision++;
+      emptyPanel('schedule', 'No data', '');
+      updatePrimaryHeader();
+    }
+
+    /**
+     * Show fresh match rows and start filling any missing times.
+     * @param {object[]} rows - Schedule rows from the API client.
+     * @param {number} connectionId - ID of the connection that started this work.
+     * @param {number} [updatedAt] - Time the server response arrived, in epoch milliseconds.
+     */
+    function commitSchedule(rows, connectionId, updatedAt = Date.now())
+    {
+      //Use this source's response time; a later optional probe must not make these rows appear newer.
+      activateView('matches');
+      scheduleRows = rows;
+      renderPrimary();
+      setPanelUpdated('schedule', updatedAt);
+      hydrateTimes(connectionId);
+    }
+
+    /**
+     * Show a published alliance or award list with its own update time.
+     * @param {'alliances'|'awards'} view - Published list to check.
+     * @param {object[]} rows - Rows returned for this view.
+     * @param {number} [updatedAt] - Time the server response arrived, in epoch milliseconds.
+     */
+    function commitAuxiliary(view, rows, updatedAt = Date.now())
+    {
+      activateView(view);
+
+      if (view === 'alliances')
+      {
+        allianceRows = rows;
+      }
+      else
+      {
+        awardRows = rows;
+      }
+
+      renderPrimary();
+      setPanelUpdated('schedule', updatedAt);
+    }
+
+    /** Clear data that FTC Live has yet to publish for the current view. */
+    function showPrimaryUnavailable()
+    {
+      stopHydration();
+
+      if (activeView === 'alliances')
+      {
+        allianceRows = [];
+      }
+      else if (activeView === 'awards')
+      {
+        awardRows = [];
+      }
+      else
+      {
+        scheduleRows = [];
+      }
+
+      const title = (activeView === 'matches') && (activePhase === 'playoff') ? 'Playoff schedule not available yet' : PRIMARY_VIEWS[activeView].emptyTitle;
+      emptyPanel('schedule', title, '');
+    }
+
+    /**
+     * Recognize a response that means an optional view is unavailable.
+     * @param {ApiError} error - Error returned for that view.
+     * @returns {boolean} True for an unpublished list or an absent optional route.
+     */
+    function expectedUnavailable(error)
+    {
+      return (error.kind === 'not-ready') || ((error.kind === 'missing') && (error.errorCode === 'NO_SUCH_ROUTE'));
+    }
+
+    /**
+     * Try an optional source and keep its response time or failure.
+     * @param {() => Promise<object[]>} load - Fetches rows for an optional view.
+     * @returns {Promise<{rows: object[], error: Error|null, updatedAt: number|null}>} Rows, failure, and time of the successful response.
+     */
+    async function optionalRows(load)
+    {
+      //Keep expected absence separate from a real failure; Auto still needs nonempty rows before switching.
+      try
+      {
+        const rows = await load();
+        return { rows, error: null, updatedAt: Date.now() };
+      }
+      catch (error)
+      {
+        if (error.name === 'AbortError')
+        {
+          throw error;
+        }
+
+        return { rows: [], error: expectedUnavailable(error) ? null : error, updatedAt: null };
+      }
+    }
+
+    /**
+     * Fetch rows for one source in the selected event.
+     * @callback ReadEventList
+     * @param {'qual'|'playoff'|'loaded'|'awards'|'alliances'} source - List to look up.
+     * @returns {Promise<object[]>} Rows from the scoring server.
+     */
+
+    /**
+     * Try a published alliance or award list. Keep the fallback view when the list is empty.
+     * @param {'alliances'|'awards'} view - List to look up.
+     * @param {ReadEventList} readEventRows - Reads rows for this event through the request queue.
+     * @param {() => boolean} isViewCurrent - True while this poll still owns the screen.
+     * @param {() => void} fallback - Shows the schedule or a waiting message.
+     * @returns {Promise<Error|null>} A failure for a prospective view, or null.
+     * @throws {Error} When the source already on screen fails.
+     */
+    async function showPublishedList(view, readEventRows, isViewCurrent, fallback)
+    {
+      const result = await optionalRows(() => readEventRows(view));
+
+      if (!isViewCurrent())
+      {
+        return null;
+      }
+
+      if (result.rows.length)
+      {
+        commitAuxiliary(view, result.rows, result.updatedAt);
+        return null;
+      }
+
+      if (result.error && (activeView === view))
+      {
+        throw result.error;
+      }
+
+      if (!result.error)
+      {
+        if (view === 'alliances')
+        {
+          allianceRows = [];
+        }
+        else
+        {
+          awardRows = [];
+        }
+      }
+
+      fallback();
+      return result.error;
+    }
+
+    /**
+     * Look for archived awards, then playoffs. Use qualifications if neither list has rows.
+     * @param {ReadEventList} readEventRows - Reads rows for the selected event.
+     * @param {() => boolean} isViewCurrent - True while this poll still owns the screen.
+     * @param {AbortSignal} signal - Cancels a wait for the scoring server.
+     * @param {number} connectionId - ID of the connection that requested the match list.
+     * @returns {Promise<Error|null>} Named issues for lists passed over, or null.
+     * @throws {Error} When the event is gone, access fails, or the server cannot be reached.
+     */
+    async function showArchivedEvent(readEventRows, isViewCurrent, signal, connectionId)
+    {
+      const issues = [];
+
+      for (const source of ['awards', 'playoff'])
+      {
+        const result = await optionalRows(() => readEventRows(source));
+
+        if (!isViewCurrent())
+        {
+          return null;
+        }
+
+        if (result.error)
+        {
+          const error = result.error;
+          const failedList = ['schema', 'missing', 'server'].includes(error.kind);
+
+          if (!failedList || error.deferred || (error.errorCode === 'NO_SUCH_EVENT'))
+          {
+            throw error;
+          }
+
+          const label = source === 'awards' ? 'Awards' : 'Playoffs';
+          issues.push(`${label}: ${error.message}`);
+
+          if (error.retryMs > 0)
+          {
+            const hasData = (panelStates.schedule === 'ok') || (panelStates.rankings === 'ok');
+            setConnection(hasData ? 'partial' : 'error', issues.join(' '));
+            await waitFor(error.retryMs, signal);
+
+            if (!isViewCurrent())
+            {
+              return null;
+            }
+          }
+
+          continue;
+        }
+
+        if (!result.rows.length)
+        {
+          continue;
+        }
+
+        if (source === 'awards')
+        {
+          commitAuxiliary('awards', result.rows, result.updatedAt);
+          return null;
+        }
+
+        activateView('matches', 'playoff');
+        commitSchedule(result.rows, connectionId, result.updatedAt);
+        return issues.length ? new ApiError(issues.join(' '), 'partial') : null;
+      }
+
+      const qualifications = await readEventRows('qual');
+
+      if (isViewCurrent())
+      {
+        activateView('matches', 'qual');
+        commitSchedule(qualifications, connectionId);
+        return issues.length ? new ApiError(issues.join(' '), 'partial') : null;
+      }
+
+      return null;
+    }
+
+    /**
+     * Keep a published side view when the schedule it follows is not ready.
+     * @param {Error} error - Failure from the selected match list.
+     * @param {string|null} stage - Event stage used in Automatic mode.
+     * @param {string} view - Main card shown when the poll started.
+     * @param {ReadEventList} readEventRows - Reads rows for the selected event.
+     * @param {() => boolean} isViewCurrent - True while this poll still owns the screen.
+     * @returns {Promise<Error|null>} A schedule issue to report, or null.
+     * @throws {Error} When the active match list fails or the poll was cancelled.
+     */
+    async function handleScheduleError(error, stage, view, readEventRows, isViewCurrent)
+    {
+      if (!isViewCurrent() || (error.name === 'AbortError'))
+      {
+        throw new DOMException('Cancelled', 'AbortError');
+      }
+
+      /** Show the waiting message when neither the schedule nor the side view has rows. */
+      const showWaiting = () =>
+      {
+        activateView('matches');
+        showPrimaryUnavailable();
+      };
+
+      if ((stage === 'Playoffs') && expectedUnavailable(error))
+      {
+        return showPublishedList('alliances', readEventRows, isViewCurrent, showWaiting);
+      }
+
+      if (view === 'matches')
+      {
+        throw error;
+      }
+
+      if (!expectedUnavailable(error))
+      {
+        return error;
+      }
+
+      return showPublishedList(view, readEventRows, isViewCurrent, showWaiting);
+    }
+
+    /**
+     * Without a known stage, look for playoffs after every qualification is finished.
+     * Published playoffs take priority over alliances. Keep qualifications while waiting.
+     * @param {ReadEventList} readEventRows - Reads rows for the selected event.
+     * @param {() => boolean} isViewCurrent - True while this poll still owns the screen.
+     * @param {number} connectionId - ID of the connection that requested the match list.
+     * @param {() => void} showSchedule - Restores the qualification rows with their update time.
+     * @returns {Promise<Error|null>} A failed check for the next view, or null.
+     */
+    async function showAfterQualifications(readEventRows, isViewCurrent, connectionId, showSchedule)
+    {
+      stopHydration();
+      const playoffs = await optionalRows(() => readEventRows('playoff'));
+
+      if (!isViewCurrent())
+      {
+        return null;
+      }
+
+      if (playoffs.error)
+      {
+        if (activeView === 'matches')
+        {
+          showSchedule();
+        }
+
+        return playoffs.error;
+      }
+
+      if (playoffs.rows.length)
+      {
+        activateView('matches', 'playoff');
+        commitSchedule(playoffs.rows, connectionId, playoffs.updatedAt);
+        return null;
+      }
+
+      return showPublishedList('alliances', readEventRows, isViewCurrent, showSchedule);
+    }
+
+    /**
+     * Choose the main card for this poll. A manual setting selects its source directly.
+     * Automatic follows the reported stage, then the lists the server has published.
+     * @param {PollRound} round - Poll that owns these requests.
+     * @param {ReturnType<typeof selectionSnapshot>} selection - Event, mode, phase and view at the start of the poll.
+     * @returns {Promise<Error|null>} A failed check for a prospective view, or null.
+     */
+    async function showSelectedView(round, selection)
+    {
+      const { client, signal, connectionId } = round;
+
+      /**
+       * Check after each wait so an older poll cannot overwrite a new view.
+       * @returns {boolean} True while this poll still owns the main card.
+       */
+      const isViewCurrent = () => isCurrentSelection(connectionId, selection) && !signal.aborted;
+
+      /**
+       * Read one source using the event and cancellation signal captured for this poll.
+       * @type {ReadEventList}
+       */
+      const readEventRows = (source) =>
+      {
+        if (source === 'alliances')
+        {
+          return client.alliances(selection.event, signal);
+        }
+
+        if (source === 'awards')
+        {
+          return client.awards(selection.event, signal);
+        }
+
+        return client.schedule(selection.event, source, signal);
+      };
+
+      const automatic = selection.phaseMode === 'auto';
+      const stage = automatic ? eventInfo?.status : null;
+      const leagueMeet = automatic && (eventInfo?.type === 'League Meet');
+      const view = (stage === 'Alliance Selection') && !leagueMeet ? 'alliances' : selection.phaseMode;
+
+      if ((view === 'alliances') || (view === 'awards'))
+      {
+        const rows = await readEventRows(view);
+
+        if (isViewCurrent())
+        {
+          commitAuxiliary(view, rows);
+        }
+
+        return null;
+      }
+
+      if ((stage === 'Archived') && !leagueMeet)
+      {
+        return showArchivedEvent(readEventRows, isViewCurrent, signal, connectionId);
+      }
+
+      let rows;
+
+      try
+      {
+        rows = await readEventRows(selection.phase);
+      }
+      catch (error)
+      {
+        return handleScheduleError(error, stage, selection.view, readEventRows, isViewCurrent);
+      }
+
+      if (!isViewCurrent())
+      {
+        return null;
+      }
+
+      const updatedAt = Date.now();
+      scheduleRows = rows;
+
+      /** Use the match list's own response time, even after checking a later source. */
+      const showSchedule = () => commitSchedule(rows, connectionId, updatedAt);
+
+      if (!automatic || leagueMeet || ['Future', 'Setup', 'Practice', 'Qualifications'].includes(stage))
+      {
+        showSchedule();
+        return null;
+      }
+
+      //Show fresh matches while the server is answering an optional request.
+      if (selection.view === 'matches')
+      {
+        renderPrimary();
+        setPanelUpdated('schedule', updatedAt);
+      }
+
+      if ((selection.phase === 'qual') && client.qualificationScheduleComplete())
+      {
+        return showAfterQualifications(readEventRows, isViewCurrent, connectionId, showSchedule);
+      }
+
+      if ((stage === 'Playoffs') && !rows.length && (selection.view !== 'awards'))
+      {
+        return showPublishedList('alliances', readEventRows, isViewCurrent, showSchedule);
+      }
+
+      const finishedRound = rows.some((row) => row.finished) && rows.every((row) => row.finished || (row.state === 'CANCELLED'));
+      const showingAwards = (selection.view === 'awards') && !rows.length;
+
+      if ((selection.phase === 'playoff') && (finishedRound || showingAwards))
+      {
+        stopHydration();
+        return showPublishedList('awards', readEventRows, isViewCurrent, showSchedule);
+      }
+
+      showSchedule();
+      return null;
+    }
+
+    /**
+     * Show the result of a match-detail read. Only a successful read advances the card's clock.
+     * @param {FtcLiveApi} client - Client that holds the updated match details.
+     * @param {string} phase - Schedule whose rows changed.
+     * @param {object} result - Outcome from hydrateNext.
+     */
+    function showMatchTimeUpdate(client, phase, result)
+    {
+      scheduleRows = client.scheduleRows(phase);
+      renderPrimary();
+
+      if (result.succeeded)
+      {
+        setPanelUpdated('schedule', Date.now());
+      }
+
+      if (result.detailError)
+      {
+        recordIssue(`Scheduled time: ${result.detailError.message}`);
+      }
+    }
+
+    /**
+     * Fill missing match times one at a time while this schedule is on screen.
+     * @param {number} connectionId - ID of the connection that started this work.
+     * @returns {Promise<void>} Finishes when the view changes or the connection closes.
+     */
+    async function hydrateTimes(connectionId)
+    {
+      if ((activeView !== 'matches') || (activePhase === 'loaded') || hydrationController || (connectionId !== activeConnectionId) || !api)
+      {
+        return;
+      }
+
+      const client = api;
+      const selection = selectionSnapshot();
+      const controller = new AbortController();
+      const signal = controller.signal;
+      const normalDelay = Math.max(selection.refresh, selection.queryInterval) * 1000;
+      hydrationController = controller;
+
+      try
+      {
+        while (isCurrentSelection(connectionId, selection) && !signal.aborted)
+        {
+          if (panelStates.schedule !== 'ok')
+          {
+            await waitFor(normalDelay, signal);
+            continue;
+          }
+
+          let delay = normalDelay;
+
+          try
+          {
+            const result = await client.hydrateNext(selection.event, selection.phase, signal);
+
+            if (!isCurrentSelection(connectionId, selection) || signal.aborted)
+            {
+              return;
+            }
+
+            if (result.changed && (panelStates.schedule === 'ok'))
+            {
+              showMatchTimeUpdate(client, selection.phase, result);
+              delay = 0;
+            }
+          }
+          catch (error)
+          {
+            if (!isCurrentSelection(connectionId, selection) || signal.aborted || (error.name === 'AbortError'))
+            {
+              return;
+            }
+
+            if (!error.deferred)
+            {
+              reportPanelError('schedule', error);
+              setConnection(panelStates.rankings === 'ok' ? 'partial' : 'error', error.message);
+            }
+
+            delay = Math.max(normalDelay, error.retryMs || 0);
+          }
+
+          await waitFor(delay, signal);
+        }
+      }
+      catch (error)
+      {
+        if (error.name !== 'AbortError')
+        {
+          console.error('Unable to refresh scheduled times.', error);
+        }
+      }
+      finally
+      {
+        if (hydrationController === controller)
+        {
+          hydrationController = null;
+        }
+      }
+    }
+
+    /**
+     * Choose the starting view when FTC Live changes the stage in Automatic mode.
+     * @param {object} info - Event details from FTC Live.
+     * @param {string} stage - Known stage name or an empty string.
+     */
+    function followEventStage(info, stage)
+    {
+      if (stage === 'Practice')
+      {
+        activateView('matches', 'loaded');
+      }
+      else if (info.type === 'League Meet')
+      {
+        activateView('matches', 'qual');
+      }
+      else if (stage === 'Archived')
+      {
+        activateView('awards');
+      }
+      else if (stage === 'Alliance Selection')
+      {
+        activateView('alliances', 'qual');
+      }
+      else if ((stage === 'Playoffs') || (info.finals === true))
+      {
+        activateView('matches', 'playoff');
+      }
+      else
+      {
+        activateView('matches', 'qual');
+      }
+    }
+
+    /**
+     * Display the latest event details and follow a stage change when the operator chose Automatic.
+     * @param {object} info - Published event metadata.
+     * @param {ReturnType<typeof selectionSnapshot>} selection - View at the start of the poll.
+     * @returns {ReturnType<typeof selectionSnapshot>} Selection whose cards this poll should read.
+     */
+    function applyEventInfo(info, selection)
+    {
+      const previousStage = EVENT_STAGES.includes(eventInfo?.status) ? eventInfo.status : '';
+      const stage = EVENT_STAGES.includes(info.status) ? info.status : '';
+      eventInfo = info;
+
+      //Once the server reports a stage, read it again on each poll so the display can follow changes.
+      if (Object.hasOwn(info, 'status'))
+      {
+        pollsEventStage = true;
+      }
+
+      $('event-title').textContent = safeText(info.name) || selection.event;
+      $('event-code').textContent = selection.event;
+      $('event-stage').textContent = stage;
+      let scope = '';
+
+      if (info.finals === true)
+      {
+        scope = 'Division finals';
+      }
+      else if (Number.isInteger(info.division) && (info.division > 0))
+      {
+        scope = `Division ${info.division}`;
+      }
+
+      $('event-scope').textContent = scope;
+      const stageChanged = stage !== previousStage;
+      const needsFinalsSchedule = (info.finals === true) && (selection.phase !== 'playoff');
+      const needsFallback = !stage && ((selection.phase === 'loaded') || needsFinalsSchedule);
+
+      if ((selection.phaseMode === 'auto') && (stageChanged || needsFallback))
+      {
+        followEventStage(info, stage);
+        return selectionSnapshot();
+      }
+
+      return selection;
+    }
+
+    /**
+     * Both cards share the client and cancellation signal of the poll that started them.
+     * @typedef {object} PollRound
+     * @property {FtcLiveApi} client - Connection used for every read in this poll.
+     * @property {number} connectionId - ID captured when the poll started.
+     * @property {AbortSignal} signal - Stops the reads when the operator leaves this connection.
+     * @property {ApiError[]} errors - Issues from the two cards in the order they occurred.
+     */
+
+    /**
+     * Check whether this round may still update the screen or start another request.
+     * @param {PollRound} round - Poll that owns the work.
+     * @returns {boolean} True while this connection is still active.
+     */
+    function isCurrentPoll(round)
+    {
+      return (round.connectionId === activeConnectionId) && !round.signal.aborted;
+    }
+
+    /**
+     * Refresh the main card. An issue with a prospective view can leave the current card usable.
+     * @param {PollRound} round - Poll that owns this read.
+     * @param {ReturnType<typeof selectionSnapshot>} selection - Event and view to show.
+     * @returns {Promise<void>} Finishes after the card or its issue has been recorded.
+     */
+    async function refreshMainCard(round, selection)
+    {
+      try
+      {
+        const issue = await showSelectedView(round, selection);
+
+        if (!issue || !isCurrentPoll(round))
+        {
+          return;
+        }
+
+        round.errors.push(issue);
+
+        if (['network', 'timeout'].includes(issue.kind) || (issue.errorCode === 'NO_SUCH_EVENT'))
+        {
+          reportPanelError('schedule', issue);
+        }
+        else
+        {
+          recordIssue(`Next view: ${issue.message}`);
+        }
+      }
+      catch (error)
+      {
+        if (!isCurrentPoll(round) || (error.name === 'AbortError'))
+        {
+          return;
+        }
+
+        if (error.kind === 'not-ready')
+        {
+          showPrimaryUnavailable();
+          return;
+        }
+
+        round.errors.push(error);
+        reportPanelError('schedule', error);
+      }
+    }
+
+    /**
+     * Publish the standings and their own update time as soon as the rankings request finishes.
+     * @param {PollRound} round - Poll that owns this read.
+     * @param {string} eventCode - Selected event or division.
+     * @returns {Promise<void>} Finishes after the standings or their issue has been recorded.
+     */
+    async function refreshRankingsCard(round, eventCode)
+    {
+      try
+      {
+        const rows = await round.client.rankings(eventCode, round.signal);
+
+        if (!isCurrentPoll(round))
+        {
+          return;
+        }
+
+        rankingRows = rows;
+        renderRankings();
+        setPanelUpdated('rankings', Date.now());
+      }
+      catch (error)
+      {
+        if (!isCurrentPoll(round) || (error.name === 'AbortError'))
+        {
+          return;
+        }
+
+        round.errors.push(error);
+        reportPanelError('rankings', error);
+      }
+    }
+
+    /**
+     * Start both card reads. At archived tournaments, finish the fallback schedule and its cooldowns first.
+     * @param {PollRound} round - Poll that owns the card reads.
+     * @param {ReturnType<typeof selectionSnapshot>} selection - Event and view to show.
+     * @returns {Promise<void>} Finishes when both cards have had their turn.
+     */
+    async function refreshCards(round, selection)
+    {
+      const mainCard = refreshMainCard(round, selection);
+      const archivedTournament = (selection.phaseMode === 'auto') && (eventInfo?.status === 'Archived') && (eventInfo.type !== 'League Meet');
+
+      if (archivedTournament)
+      {
+        await mainCard;
+
+        if (!isCurrentPoll(round) || round.errors.some((error) => error.errorCode === 'NO_SUCH_EVENT'))
+        {
+          return;
+        }
+
+        await refreshRankingsCard(round, selection.event);
+        return;
+      }
+
+      await Promise.all([mainCard, refreshRankingsCard(round, selection.event)]);
+    }
+
+    /**
+     * Read event changes, refresh the cards, then schedule the next round.
+     * @param {number} connectionId - ID of the connection that started this work.
+     * @returns {Promise<void>} Settles after this update round.
+     */
+    async function poll(connectionId)
+    {
+      if ((connectionId !== activeConnectionId) || !api)
+      {
+        return;
+      }
+
+      const controller = new AbortController();
+      const round = { client: api, connectionId, signal: controller.signal, errors: [] };
+      pollController = controller;
+      let selection = selectionSnapshot();
+      let retryMs = settings.refresh * 1000;
+
+      try
+      {
+        if (!eventInfo || pollsEventStage)
+        {
+          const info = await round.client.event(selection.event, round.signal);
+
+          if (!isCurrentPoll(round))
+          {
+            return;
+          }
+
+          selection = applyEventInfo(info, selection);
+        }
+
+        await refreshCards(round, selection);
+
+        if (!isCurrentPoll(round))
+        {
+          return;
+        }
+
+        if (round.errors.length)
+        {
+          const anyAvailable = (panelStates.schedule === 'ok') || (panelStates.rankings === 'ok');
+          //Prefer the named archive source over a second card's shared cooldown message.
+          const issue = round.errors.find((error) => error.kind === 'partial') || round.errors[0];
+          setConnection(anyAvailable ? 'partial' : 'error', issue.message);
+          retryMs = Math.max(retryMs, ...round.errors.map((error) => error.retryMs || 0));
+        }
+        else
+        {
+          setConnection('connected');
+        }
+      }
+      catch (error)
+      {
+        if (!isCurrentPoll(round) || (error.name === 'AbortError'))
+        {
+          return;
+        }
+
+        eventInfo = null;
+        $('event-scope').textContent = '';
+        $('event-stage').textContent = '';
+        reportPanelError('schedule', error);
+        reportPanelError('rankings', error);
+        setConnection('error', error.message);
+        retryMs = Math.max(retryMs, error.retryMs || 0);
+      }
+      finally
+      {
+        if (pollController === controller)
+        {
+          pollController = null;
+        }
+
+        if (isCurrentPoll(round))
+        {
+          refreshTimer = setTimeout(() => poll(connectionId), retryMs);
+        }
+      }
+    }
+
+    /** Cancel the previous session and start polling with the saved settings. */
+    function connect()
+    {
+      activeConnectionId++;
+      clearTimeout(refreshTimer);
+      pollController?.abort();
+      stopHydration();
+      const keepAutomaticView = (settings.phaseMode === 'auto') && (sessionSelection?.phaseMode === 'auto') &&
+        (sessionSelection.server === settings.server) && (sessionSelection.event === settings.event);
+
+      if (!keepAutomaticView)
+      {
+        activePhase = settings.phaseMode === 'playoff' ? 'playoff' : 'qual';
+        activeView = ['alliances', 'awards'].includes(settings.phaseMode) ? settings.phaseMode : 'matches';
+      }
+
+      primaryRevision++;
+      sessionSelection = { server: settings.server, event: settings.event, phaseMode: settings.phaseMode };
+      eventInfo = null;
+      scheduleRows = [];
+      allianceRows = [];
+      awardRows = [];
+      rankingRows = [];
+      pollsEventStage = false;
+      $('event-scope').textContent = '';
+      $('event-stage').textContent = '';
+      updatePrimaryHeader();
+      $('ranking-description').textContent = 'Qualification standings';
+      $('schedule-scope').value = settings.scope;
+      emptyPanel('schedule', 'No data', '');
+      emptyPanel('rankings', 'No data', '');
+
+      if (!settings.server || !settings.event)
+      {
+        api = null;
+        setConnection('idle');
+        $('event-code').textContent = 'Event information';
+        $('event-title').textContent = 'Schedule and rankings';
+        return;
+      }
+
+      api = new FtcLiveApi(settings.server, apiKey, settings.queryInterval);
+      $('event-title').textContent = settings.event;
+      $('event-code').textContent = 'Event information';
+      setConnection('connecting');
+      poll(activeConnectionId);
+    }
+
+    /**
+     * Clear the draft key when Settings targets a different protocol, host, or port.
+     * @param {string} server - Validated HTTP or HTTPS server address.
+     * @returns {string} Key the operator can use for this origin.
+     */
+    function keyForSettingsServer(server)
+    {
+      const origin = new URL(server).origin;
+      const input = $('api-key-input');
+
+      if (origin !== draftKeyOrigin)
+      {
+        input.value = '';
+      }
+
+      draftKeyOrigin = origin;
+      return input.value.trim();
+    }
+
+    /** Check the draft key once the server field contains a valid address. */
+    function syncSettingsKeyOrigin()
+    {
+      try
+      {
+        keyForSettingsServer(normalizeServer($('server-url').value));
+      }
+      catch
+      {
+        /*The address can be incomplete while the operator types.*/
+      }
+    }
+
+    /** Copy active settings into the dialog before opening it. */
+    function openSettings()
+    {
+      $('server-url').value = settings.server;
+      $('event-input').value = settings.event;
+      $('phase-input').value = settings.phaseMode;
+      $('game-profile-input').value = resolveProfileId(settings.gameProfile);
+      $('schedule-scope').value = settings.scope;
+      $('refresh-input').value = settings.refresh;
+      $('query-interval-input').value = settings.queryInterval;
+      $('speed-input').value = settings.speed;
+      $('timezone-input').value = settings.timeZone;
+      draftKeyOrigin = settings.server ? new URL(settings.server).origin : '';
+      $('api-key-input').value = apiKey;
+      $('settings-message').hidden = true;
+      updateSwaggerLink();
+      $('settings-dialog').showModal();
+    }
+
+    /** Stop event discovery and close the Settings dialog. */
+    function closeSettings()
+    {
+      discoveryController?.abort();
+      $('settings-dialog').close();
+    }
+
+    /** Link Help to the selected server’s API docs or the public setup guide. */
+    function updateSwaggerLink()
+    {
+      try
+      {
+        $('swagger-link').href = normalizeServer($('settings-dialog').open ? $('server-url').value : settings.server) + '/swagger-docs/';
+      }
+      catch
+      {
+        $('swagger-link').href = 'https://github.com/FIRST-Tech-Challenge/scorekeeper/wiki/API-Documentation';
+      }
+    }
+
+    /**
+     * Read the operator's draft and check it before changing the running display.
+     * @returns {object} Valid settings, ready to save.
+     * @throws {Error} When the time zone, server URL, or event code is invalid.
+     */
+    function readSettingsForm()
+    {
+      const timeZone = $('timezone-input').value.trim();
+
+      if (timeZone)
+      {
+        //Intl rejects an unknown time zone before the display tries to format match times.
+        new Intl.DateTimeFormat(undefined, { timeZone }).format();
+      }
+
+      const server = normalizeServer($('server-url').value);
+      const eventCode = $('event-input').value.trim();
+
+      if (!eventCode)
+      {
+        throw new Error('Enter an event code.');
+      }
+
+      return {
+        ...settings,
+        server,
+        event: eventCode,
+        timeZone,
+        phaseMode: $('phase-input').value,
+        scope: $('schedule-scope').value === 'all' ? 'all' : 'remaining',
+        gameProfile: resolveProfileId($('game-profile-input').value),
+        refresh: boundedNumber($('refresh-input').value, DEFAULTS.refresh, 5, 300),
+        queryInterval: boundedNumber($('query-interval-input').value, DEFAULTS.queryInterval, MIN_QUERY_INTERVAL_SECONDS, 300),
+        speed: boundedNumber($('speed-input').value, 20, 5, 100)
+      };
+    }
+
+    /** Apply display preferences to the visible rows and keep each card's last update time. */
+    function redrawSavedPanels()
+    {
+      if (panelStates.schedule === 'ok')
+      {
+        renderPrimary();
+      }
+
+      if (panelStates.rankings === 'ok')
+      {
+        renderRankings();
+      }
+
+      for (const prefix of ['schedule', 'rankings'])
+      {
+        const timestamp = Date.parse($(`${prefix}-updated-at`).dateTime);
+
+        if (Number.isFinite(timestamp))
+        {
+          setPanelUpdated(prefix, timestamp);
+        }
+      }
+    }
+
+    /**
+     * Save validated preferences and restart polling when the connection or timing changes.
+     * @param {ReturnType<typeof readSettingsForm>} nextSettings - Validated form values.
+     * @param {string} nextApiKey - In-memory key for the selected server origin.
+     */
+    function applySettings(nextSettings, nextApiKey)
+    {
+      const connectionFields = ['server', 'event', 'phaseMode', 'refresh', 'queryInterval'];
+      const reconnect = !api || (apiKey !== nextApiKey) || connectionFields.some((key) => settings[key] !== nextSettings[key]);
+
+      settings = nextSettings;
+      apiKey = nextApiKey;
+      saveSettings();
+      closeSettings();
+      renderGameHelp();
+
+      if (reconnect)
+      {
+        connect();
+      }
+      else
+      {
+        redrawSavedPanels();
+      }
+
+      clockTick();
+    }
+
+    /**
+     * Handle Save in the Settings dialog and show a message if the draft is invalid.
+     * @param {SubmitEvent} event - Form submission from the operator.
+     */
+    function submitSettings(event)
+    {
+      event.preventDefault();
+
+      try
+      {
+        const nextSettings = readSettingsForm();
+        const key = keyForSettingsServer(nextSettings.server);
+        applySettings(nextSettings, key);
+      }
+      catch (error)
+      {
+        $('settings-message').textContent = error.message || 'Check the settings.';
+        $('settings-message').hidden = false;
+      }
+    }
+
+    /**
+     * Show the available event codes. Fill a blank event field if the server has just one event.
+     * @param {string[]} codes - Event codes returned by the current discovery request.
+     */
+    function showEventChoices(codes)
+    {
+      const options = [];
+
+      for (const code of codes)
+      {
+        const option = element('option');
+        option.value = code;
+        options.push(option);
+      }
+
+      $('event-options').replaceChildren(...options);
+
+      if ((codes.length === 1) && !$('event-input').value)
+      {
+        $('event-input').value = codes[0];
+      }
+
+      $('event-hint').textContent = codes.length
+        ? `${codes.length} event${codes.length === 1 ? '' : 's'} found. Select an event code above.`
+        : 'No events are available on this scoring server.';
+    }
+
+    /**
+     * Load event choices using the server and key in the current draft.
+     * @returns {Promise<void>} Settles after the response, an error, or cancellation.
+     */
+    async function loadEventChoices()
+    {
+      discoveryController?.abort();
+      const controller = new AbortController();
+      discoveryController = controller;
+      $('load-events').disabled = true;
+      $('event-hint').textContent = 'Reading events…';
+
+      try
+      {
+        const server = normalizeServer($('server-url').value);
+        const key = keyForSettingsServer(server);
+        const client = new FtcLiveApi(server, key, $('query-interval-input').value);
+        const codes = await client.events(controller.signal);
+
+        if (!controller.signal.aborted)
+        {
+          showEventChoices(codes);
+        }
+      }
+      catch (error)
+      {
+        if (!controller.signal.aborted)
+        {
+          $('event-hint').textContent = error.message || 'Unable to load events.';
+        }
+      }
+      finally
+      {
+        //An older request can finish after its replacement has started.
+        if (discoveryController === controller)
+        {
+          $('load-events').disabled = false;
+          discoveryController = null;
+        }
+      }
+    }
+
+    $('settings-button').addEventListener('click', openSettings);
+    $('close-settings').addEventListener('click', closeSettings);
+    $('cancel-settings').addEventListener('click', closeSettings);
+
+    /** Cancel event discovery when Escape closes Settings. */
+    $('settings-dialog').addEventListener('cancel', () => discoveryController?.abort());
+
+    /** Refresh the API docs link before opening Help. */
+    $('help-button').addEventListener('click', () =>
+    {
+      updateSwaggerLink();
+      $('help-dialog').showModal();
+    });
+
+    /** Drop old event choices and clear a key that belongs to a different server. */
+    $('server-url').addEventListener('input', () =>
+    {
+      discoveryController?.abort();
+      syncSettingsKeyOrigin();
+      updateSwaggerLink();
+      $('event-options').replaceChildren();
+      $('event-hint').textContent = 'Enter the local event code, or load the server’s available events.';
+    });
+
+    //Check before editing the key, even when the browser filled the address without an input event.
+    $('api-key-input').addEventListener('focus', syncSettingsKeyOrigin);
+    $('api-key-input').addEventListener('beforeinput', syncSettingsKeyOrigin);
+
+    /** Stop automatic scrolling when the viewer enables reduced motion. */
+    reducedMotion.addEventListener('change', (event) =>
+    {
+      if (event.matches)
+      {
+        Object.values(scrollers).forEach((scroller) => scroller.setMode(false));
+      }
+    });
+
+    /** Toggle the browser’s fullscreen mode and show a keyboard fallback if it fails. */
+    $('fullscreen-button').addEventListener('click', async () =>
+    {
+      try
+      {
+        if (document.fullscreenElement)
+        {
+          await document.exitFullscreen();
+        }
+        else
+        {
+          await document.documentElement.requestFullscreen();
+        }
+      }
+      catch
+      {
+        $('fullscreen-button').textContent = 'Use F11';
+      }
+    });
+
+    /** Keep the control label in sync when fullscreen changes outside Settings. */
+    document.addEventListener('fullscreenchange', () =>
+    {
+      $('fullscreen-button').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Enter fullscreen';
+    });
+
+    $('settings-form').addEventListener('submit', submitSettings);
+    $('load-events').addEventListener('click', loadEventChoices);
+
+    /** Reset the animation clock so a hidden tab resumes without a jump. */
+    document.addEventListener('visibilitychange', () =>
+    {
+      Object.values(scrollers).forEach((scroller) =>
+      {
+        scroller.lastFrame = 0;
+
+        if (document.hidden)
+        {
+          scroller.setMode(false);
+        }
+      });
+    });
+
+    /** Cancel requests and clear both cards when the device loses its network. */
+    window.addEventListener('offline', () =>
+    {
+      if (!api)
+      {
+        return;
+      }
+
+      activeConnectionId++;
+      clearTimeout(refreshTimer);
+      pollController?.abort();
+      stopHydration();
+      const error = new ApiError('The display computer is offline. Waiting for the network to return.');
+      reportPanelError('schedule', error);
+      reportPanelError('rankings', error);
+      setConnection('error', error.message);
+    });
+
+    /** Reconnect when the network returns and the operator has selected an event. */
+    window.addEventListener('online', () =>
+    {
+      if (settings.server && settings.event)
+      {
+        connect();
+      }
+    });
+
+    /** Release pending requests and timers when the user leaves the page. */
+    window.addEventListener('pagehide', () =>
+    {
+      clearTimeout(refreshTimer);
+      pollController?.abort();
+      hydrationController?.abort();
+      discoveryController?.abort();
+    });
+
+    /** Start a fresh connection if the browser restores a cached page. */
+    window.addEventListener('pageshow', (event) =>
+    {
+      if (event.persisted)
+      {
+        connect();
+      }
+    });
+
+    /** Update the header clock using the selected event time zone. */
+    function clockTick()
+    {
+      const now = new Date();
+      const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone: resolvedTimeZone() }).format(now);
+      $('clock').textContent = time;
+      $('clock').dateTime = now.toISOString();
+      $('clock').setAttribute('aria-label', `Current time ${time}`);
+    }
+
+    /**
+     * Drive both card scrollers from one animation loop.
+     * @param {number} now - Animation frame time in milliseconds.
+     */
+    function animate(now)
+    {
+      Object.values(scrollers).forEach((scroller) => scroller.tick(now));
+      requestAnimationFrame(animate);
+    }
+
+    /** Set up the season menu, clock, scoring connection, and scrolling for this page. */
+    function startDisplay()
+    {
+      const options = [];
+
+      for (const [id, profile] of Object.entries(GAME_CONFIG.profiles))
+      {
+        const option = element('option', '', profileLabel(profile));
+        option.value = id;
+        options.push(option);
+      }
+
+      $('game-profile-input').replaceChildren(...options);
+      renderGameHelp();
+      clockTick();
+      setInterval(clockTick, 1000);
+      connect();
+      requestAnimationFrame(animate);
+    }
+
+    startDisplay();
+  })();
+  </script>
+</body>
+</html>
